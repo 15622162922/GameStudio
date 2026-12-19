@@ -16,9 +16,12 @@ abstract class OverlayConsentActivity extends Activity {
         SidebarService sidebar = SidebarService.instance;
         if (sidebar != null && sidebar.consoleHost != null)
             restore = sidebar.consoleHost.yieldForCaptureConsent();
-        startActivityForResult(Build.VERSION.SDK_INT >= 34
-                ? manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
-                : manager.createScreenCaptureIntent(), request);
+        startActivityForResult(
+                Build.VERSION.SDK_INT >= 34
+                        ? manager.createScreenCaptureIntent(
+                                MediaProjectionConfig.createConfigForDefaultDisplay())
+                        : manager.createScreenCaptureIntent(),
+                request);
     }
 
     private void releaseSidebar() {
@@ -27,12 +30,14 @@ abstract class OverlayConsentActivity extends Activity {
         if (callback != null) new Handler(Looper.getMainLooper()).post(callback);
     }
 
-    @Override public void finish() {
+    @Override
+    public void finish() {
         super.finish();
         releaseSidebar();
     }
 
-    @Override protected void onDestroy() {
+    @Override
+    protected void onDestroy() {
         super.onDestroy();
         releaseSidebar();
     }

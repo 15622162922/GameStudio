@@ -6,8 +6,9 @@ import android.util.Log;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 
-/** Drain the existing native TSV sink without per-frame writes to flash.
- * The sink must stay next to lsfg-shaders: native also uses its parent as the asset base.
+/**
+ * Drain the existing native TSV sink without per-frame writes to flash. The sink must stay next to
+ * lsfg-shaders: native also uses its parent as the asset base.
  */
 final class FrameTimingPipe implements Closeable {
     private ParcelFileDescriptor writer;
@@ -22,16 +23,26 @@ final class FrameTimingPipe implements Closeable {
                 throw new IOException("Stale timing pipe");
             Os.symlink("/proc/self/fd/" + writer.getFd(), path.getPath());
             // Probe that the native library can open this path before selecting it.
-            try (FileOutputStream probe = new FileOutputStream(path)) { probe.flush(); }
-            Thread drain = new Thread(() -> {
-                try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                        new ParcelFileDescriptor.AutoCloseInputStream(pipe[0]), StandardCharsets.US_ASCII))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) latency.readPost(line);
-                } catch (IOException e) {
-                    Log.w("OdinLatency", "Timing stream closed", e);
-                }
-            }, "odin-frame-timestamps");
+            try (FileOutputStream probe = new FileOutputStream(path)) {
+                probe.flush();
+            }
+            Thread drain =
+                    new Thread(
+                            () -> {
+                                try (BufferedReader reader =
+                                        new BufferedReader(
+                                                new InputStreamReader(
+                                                        new ParcelFileDescriptor
+                                                                .AutoCloseInputStream(pipe[0]),
+                                                        StandardCharsets.US_ASCII))) {
+                                    String line;
+                                    while ((line = reader.readLine()) != null)
+                                        latency.readPost(line);
+                                } catch (IOException e) {
+                                    Log.w("OdinLatency", "Timing stream closed", e);
+                                }
+                            },
+                            "odin-frame-timestamps");
             drain.setDaemon(true);
             drain.start();
             return path.getPath();
@@ -43,13 +54,20 @@ final class FrameTimingPipe implements Closeable {
     }
 
     private static int linkMode(File file) {
-        try { return Os.lstat(file.getPath()).st_mode; }
-        catch (android.system.ErrnoException e) { return 0; }
+        try {
+            return Os.lstat(file.getPath()).st_mode;
+        } catch (android.system.ErrnoException e) {
+            return 0;
+        }
     }
 
-    @Override public void close() {
+    @Override
+    public void close() {
         if (writer != null) {
-            try { writer.close(); } catch (IOException ignored) {}
+            try {
+                writer.close();
+            } catch (IOException ignored) {
+            }
             writer = null;
         }
         if (path != null) {

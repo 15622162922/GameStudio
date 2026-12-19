@@ -1,6 +1,9 @@
 package studio.handheld.sidebar;
 
-/** Both readings come from actual presentation timestamps. The configured multiplier is not a measurement. */
+/**
+ * Both readings come from actual presentation timestamps. The configured multiplier is not a
+ * measurement.
+ */
 public final class HudFrameRate {
     private HudFrameRate() {}
 
