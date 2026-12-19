@@ -255,21 +255,28 @@ class ConsoleInteractionTest {
     fun obsidianSelectorGamepadCommitAndCancel() {
         openCustomSettings()
         val initial = store.text("cpu0")
+        val atLast = initial == "2.4 GHz"
+        val advance = if (atLast) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN
+        val reverse = if (atLast) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP
         tap("CPU 小核簇")
         ui.onNodeWithTag("CPU 小核簇 菜单").assertIsDisplayed()
         shot("22-home-selector")
-        instrument.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+        instrument.sendKeyDownUpSync(advance)
         instrument.sendKeyDownUpSync(KeyEvent.KEYCODE_BUTTON_A)
         ui.waitForIdle()
         val selected = ui.runOnIdle { store.text("cpu0") }
         assertNotEquals(initial,selected)
         ui.onNodeWithTag("CPU 小核簇 菜单").assertDoesNotExist()
         tap("CPU 小核簇")
-        instrument.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+        instrument.sendKeyDownUpSync(reverse)
         instrument.sendKeyDownUpSync(KeyEvent.KEYCODE_BUTTON_B)
         ui.waitForIdle()
         ui.runOnIdle { assertEquals(selected, store.text("cpu0")) }
         ui.onNodeWithTag("CPU 小核簇 菜单").assertDoesNotExist()
+        tap("CPU 小核簇")
+        key(reverse)
+        key(KeyEvent.KEYCODE_BUTTON_A)
+        ui.runOnIdle { assertEquals(initial, store.text("cpu0")) }
         tap("导航插件中心")
         tap("槽位绑定")
         tap("侧栏插件")

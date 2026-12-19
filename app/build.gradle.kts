@@ -20,8 +20,8 @@ android {
         applicationId = "studio.handheld.sidebar"
         minSdk = 31
         targetSdk = 35
-        versionCode = 80300
-        versionName = "0.8.3"
+        versionCode = 90000
+        versionName = "0.9.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {

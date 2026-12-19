@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -30,6 +31,8 @@ import androidx.compose.ui.unit.*
 import studio.handheld.sidebar.R
 import studio.handheld.sidebar.SidebarService
 import studio.handheld.sidebar.plugins.*
+import studio.handheld.sidebar.update.UpdateActivity
+import studio.handheld.sidebar.update.UpdateController
 
 // Calls the Activity event dispatch contract to normalize gamepad keys before Compose.
 @android.annotation.SuppressLint("RestrictedApi")
@@ -65,6 +68,7 @@ class ConsoleActivity : ComponentActivity() {
         if(access.start(savedInstanceState==null && intent.getBooleanExtra("consoleLaunch",false),restored) &&
             (store.dialog==null || store.dialog=="service"))store.dialog="service"
         ScriptRuntime.get(this).probeAndSync()
+        if (intent.getBooleanExtra("consoleLaunch", false)) UpdateController.get(this).onLaunch()
         setContent {
             ObsidianTheme {
                 DesignSurface {
@@ -95,6 +99,7 @@ class ConsoleActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
+        if (intent.getBooleanExtra("consoleLaunch", false)) UpdateController.get(this).onLaunch()
         if(store.dialog==null && access.start(intent.getBooleanExtra("consoleLaunch",false),null))
             store.dialog="service"
     }
@@ -315,7 +320,9 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
     val restoreInitial=remember{session.inContent}
     var focusedRail by remember{mutableIntStateOf(-1)}
     var scopeRequested by remember { mutableStateOf(false) }
-    val toolbarRequests = remember { List(3) { FocusRequester() } }
+    val context = LocalContext.current
+    val updates = remember(context) { UpdateController.get(context) }
+    val toolbarRequests = remember { List(4) { FocusRequester() } }
     fun leaveToolbar() {
         if(view.isInTouchMode)view.requestFocusFromTouch()
         session.rail()
@@ -481,6 +488,11 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
                     CButton(s.channelText,toolbarItem(1).glass(),fontSize=13,tag="顶部辅助"){s.dialog="channel"}
                     Spacer(Modifier.width(8.dp))
                     CButton("侧栏与权限",toolbarItem(2).glass(),icon="settings",fontSize=13,tag="顶部权限"){s.dialog="service"}
+                    Spacer(Modifier.width(8.dp))
+                    CButton(if (updates.badge) "● 有新版本" else "版本更新", toolbarItem(3).glass(),
+                        selected = updates.badge, fontSize = 13, tag = "顶部更新") {
+                        context.startActivity(Intent(context, UpdateActivity::class.java))
+                    }
                     if(s.independent)TextLine(s.currentApp.take(22),12,Muted,Modifier.widthIn(max=235.dp).padding(start=8.dp))
                     Spacer(Modifier.weight(1f))
                     Glyph(if(!s.liveReady("wifi"))"wifiUnavailable"else if(!s.on("wifi"))"wifiOff"else"wifi", size = 18,color=if(s.wifiStatus !in listOf("通道不可用","已关闭","未连接","切换中"))Cyan else Dim)

@@ -4,7 +4,7 @@
 
 GameStudio is a controller-friendly console and in-game sidebar for Android handhelds. It includes per-game controls, hardware monitoring, recording and a plugin system. Hardware features vary by device and available system services. Four editable sample plugins are included.
 
-The project is in development. Its Android host is based on 0.8.3. The optional frame generation, upscaling and NPU engine package is **not included**. There is no public stable download in this snapshot.
+The 0.9.0 development preview adds [private and public updates](docs/updates.md) via GitHub Releases. The private channel requires a repository-scoped token on your device. The public channel is anonymous and requires a public release. Users on 0.8.3 need one manual upgrade signed by the original developer. The optional frame generation, upscaling and NPU engine package is **not included**.
 
 ## Build
 

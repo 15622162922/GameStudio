@@ -2,7 +2,7 @@
 
 # GameStudio
 
-[English](README.en.md) · [开发指南](docs/development.md) · [插件入门](docs/plugins.md) · [贡献指南](CONTRIBUTING.md) · [路线图](ROADMAP.md)
+[English](README.en.md) · [开发指南](docs/development.md) · [版本更新](docs/updates.md) · [插件入门](docs/plugins.md) · [贡献指南](CONTRIBUTING.md) · [路线图](ROADMAP.md)
 
 GameStudio 是面向 Android 掌机的游戏控制台和侧栏。用手柄浏览设备状态、调整可用的系统选项、管理按键和插件。侧栏能在游戏中显示常用操作，插件还可以贡献卡片或替换侧栏界面。
 
@@ -16,7 +16,7 @@ GameStudio 是面向 Android 掌机的游戏控制台和侧栏。用手柄浏览
 | 风扇、灯效等硬件操作 | 取决于机型适配和可用的设备通道。无需这些能力也能开发通用界面和插件。 |
 | 补帧、超分、NPU | 依赖单独的官方画面强化包及兼容硬件。当前仓库不提供该包。 |
 
-**项目处于开发阶段。** 本仓基于 0.8.3 整理。当前没有标为稳定版的公开下载。公开版以仓库 Releases 的说明和签名为准。不要用本地调试包覆盖不同签名的现有安装。
+**0.9.0 开发预览**。从控制台顶部进入「版本更新」。私有渠道需要本机单独设置 GitHub 只读令牌，公开渠道匿名检查。当前项目处于开发阶段，公开渠道需要仓库及对应 Release 公开后才能使用。首次从 0.8.3 更新需手动安装一次同签名 APK。参见[设置方法与发布流程](docs/updates.md)和[本版说明](docs/releases/0.9.0.md)。
 
 ## 测试范围
 

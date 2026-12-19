@@ -45,7 +45,18 @@ class WebPluginSurface(val context:Context, val pluginId:String, val entry:Strin
     init {
         check(WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)){"WebView 消息通道不可用"}
         web.setBackgroundColor(Color.TRANSPARENT)
-        web.settings.apply { javaScriptEnabled=true;domStorageEnabled=false;allowFileAccess=false;allowContentAccess=false;setSupportMultipleWindows(false);mediaPlaybackRequiresUserGesture=true;mixedContentMode=WebSettings.MIXED_CONTENT_NEVER_ALLOW;textZoom=100 }
+        web.settings.apply {
+            // The host's updater has INTERNET. Plugin content is served by the local asset loader.
+            blockNetworkLoads = true
+            allowFileAccess = false
+            allowContentAccess = false
+            javaScriptEnabled = true
+            domStorageEnabled = false
+            setSupportMultipleWindows(false)
+            mediaPlaybackRequiresUserGesture = true
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            textZoom = 100
+        }
         view.addView(web,FrameLayout.LayoutParams(-1,-1));view.systemUiVisibility=5894
         val loader=WebViewAssetLoader.Builder().setDomain(Uri.parse(origin).host!!).addPathHandler("/",WebViewAssetLoader.PathHandler { path ->
             try {

@@ -64,7 +64,7 @@ class Stage2AUiTest {
     }
     @Test fun toolbarIsGatedAndEveryItemExitsWithDownOrBack() {
         val instrument=InstrumentationRegistry.getInstrumentation()
-        val tags=listOf("配置作用域","顶部辅助","顶部权限")
+        val tags=listOf("配置作用域","顶部辅助","顶部权限","顶部更新")
         fun key(code:Int){instrument.sendKeyDownUpSync(code);ui.waitForIdle()}
         ui.onNodeWithTag("导航总览").performClick()
         ui.runOnIdle{ui.activity.window.decorView.requestFocusFromTouch()}
