@@ -396,7 +396,8 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
                     Image(painterResource(R.drawable.gamestudio_mark), null, Modifier.size(34.dp))
                     TextLine(stringResource(R.string.app_name), 21, bold = true)
                 }
-                TextLine("ODIN 3 PORTAL", 10, Dim, Modifier.padding(start = 14.dp, bottom = 28.dp))
+                TextLine(if (s.deviceName.length > 18) s.androidVersion else s.deviceName.uppercase(),
+                    10, Dim, Modifier.padding(start = 14.dp, bottom = 28.dp))
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
                 pages.forEachIndexed { i, name ->
                     Row(

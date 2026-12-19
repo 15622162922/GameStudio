@@ -129,6 +129,10 @@ val defaultValues =
     )
 
 class UiStore private constructor(context: Context) {
+    val deviceName = android.os.Build.MODEL.trim()
+        .let { if (it.replace('_', ' ').equals("Odin3 Portal", ignoreCase = true)) "Odin 3 Portal" else it }
+        .ifBlank { "Android" }
+    val androidVersion = "Android ${android.os.Build.VERSION.RELEASE}"
     val runtime = PackageRuntime.get(context)
     var showRegisteredCards by mutableStateOf(false)
     val battery: Int get() { val revision=runtime.revision; return runtime.snapshot("official.core/battery").optInt("value",-1) }

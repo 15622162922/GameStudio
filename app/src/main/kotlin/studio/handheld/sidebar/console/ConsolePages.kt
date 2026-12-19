@@ -28,12 +28,12 @@ fun HomePage(openSidebar: () -> Unit) {
             Row(Modifier.height(196.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 GlassPanel(modifier = Modifier.width(cw * 2 + 14.dp).fillMaxHeight()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextLine("Odin 3 Portal", 26, bold = true)
-                        Spacer(Modifier.weight(1f))
+                        TextLine(s.deviceName, if (s.deviceName.length > 18) 18 else 26,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp), bold = true)
                         Badge("性能模式未开放")
                     }
                     TextLine(
-                        "Android 15 · " +
+                        s.androidVersion + " · " +
                             if (s.serviceReady) "服务就绪"
                             else "服务待连接",
                         13,
@@ -70,7 +70,7 @@ fun HomePage(openSidebar: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextLine(s.snapshot.rpm + " RPM", 17, Muted)
                         Spacer(Modifier.weight(1f))
-                        Badge(if (s.snapshot.bridge) "已连接" else "待连接")
+                        Badge(if (s.snapshot.bridge) "已连接" else "未连接")
                     }
                     Spacer(Modifier.height(17.dp))
                     Meter((s.snapshot.temperature.toFloatOrNull() ?: 0f) / 80)
@@ -97,7 +97,7 @@ fun HomePage(openSidebar: () -> Unit) {
                     "风扇",
                     "fan",
                     Modifier.width(cw).fillMaxHeight(),
-                    aside = { Badge(if (s.snapshot.bridge) "实时" else "未连接") },
+                    aside = { Badge(if (s.liveReady("fan")) "实时" else "不可用") },
                 ) {
                     Row(
                         Modifier.fillMaxWidth().height(48.dp),
@@ -126,7 +126,11 @@ fun HomePage(openSidebar: () -> Unit) {
                     Spacer(Modifier.weight(1f))
                     if(s.text("fan")=="手动")RangeControl("首页风扇转速",s.number("fanSpeed"),{s.set("fanSpeed",it.toInt())},Modifier.fillMaxWidth(),30f,50f,1f,enabled=s.liveReady("fan"))
                     else if(s.text("fan")=="曲线")CButton("编辑曲线",Modifier.fillMaxWidth(),icon="right",enabled=s.liveReady("fan")){s.dialog="curve"}
-                    else TextLine(if(s.objectValue("fan").optBoolean("pending"))"正在交还原厂"else"原厂自动温控",13,Muted)
+                    else TextLine(when {
+                        !s.liveReady("fan") -> "风扇控制不可用"
+                        s.objectValue("fan").optBoolean("pending") -> "正在交还原厂"
+                        else -> "原厂自动温控"
+                    },13,Muted)
 
                 }
                 GlassPanel("亮度", "sun", Modifier.width(cw).fillMaxHeight()) {
@@ -290,7 +294,7 @@ fun PerformancePage() {
                 }
             }
         }
-        GlassPanel("散热与风扇", "fan", Modifier.weight(1f).fillMaxHeight(), aside = { Badge(if(s.snapshot.bridge) "真实 · 30–50%" else "未连接") }) {
+        GlassPanel("散热与风扇", "fan", Modifier.weight(1f).fillMaxHeight(), aside = { Badge(if(s.liveReady("fan")) "可调 · 30–50%" else "不可用") }) {
             if (s.enabled["fan"] == false) EmptyPlugin("风扇控制")
             else {
                 Row(
