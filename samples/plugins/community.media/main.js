@@ -1,0 +1,1 @@
+async function refreshStatus(){const state=await OdinApp.media.snapshot();await OdinPlugin.publishState('status',state);return state;} OdinPlugin.registerHandler('status',refreshStatus); refreshStatus();

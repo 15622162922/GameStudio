@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name" translatable="false">GameStudio</string>
+    <string name="sidebar_service_description">此服务接收按键事件，用于手柄快捷键和长按返回键呼出侧栏。通过窗口切换识别前台应用，以匹配游戏配置。不读取窗口内容。可随时在这里停用。</string>
+</resources>

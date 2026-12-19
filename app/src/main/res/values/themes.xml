@@ -1,0 +1,7 @@
+<resources>
+    <!-- Avoid temporary system starting surfaces for the launcher trampoline and console. -->
+    <style name="OdinConsole" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowBackground">#070A0F</item>
+    </style>
+</resources>

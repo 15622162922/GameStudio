@@ -1,0 +1,68 @@
+{
+  "pluginId": "community.media",
+  "name": "通用媒体控制",
+  "version": "1.1.0",
+  "apiVersion": 1,
+  "minHostApi": 1,
+  "descriptorRevision": 2,
+  "runtime": {
+    "kind": "web",
+    "ui": "ui/index.html",
+    "script": "main.js"
+  },
+  "permissions": [
+    "app.media"
+  ],
+  "targets": {
+    "packages": [
+      "*"
+    ],
+    "hosts": []
+  },
+  "capabilities": [
+    {
+      "capabilityId": "status",
+      "title": "媒体访问状态",
+      "valueType": "object",
+      "operations": [
+        "refresh"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "controlId": "open",
+      "label": "媒体控制",
+      "kind": "entry",
+      "entryId": "main"
+    }
+  ],
+  "consoleCards": [
+    {
+      "cardId": "media",
+      "title": "音乐控制",
+      "category": "extensions",
+      "layoutType": "standard_controls",
+      "items": [
+        "open"
+      ]
+    }
+  ],
+  "sidebarItems": [
+    {
+      "itemId": "media",
+      "group": "plugins",
+      "controlId": "open",
+      "presentation": "action",
+      "defaultVisible": true
+    }
+  ],
+  "entries": [
+    {
+      "entryId": "main",
+      "title": "媒体控制",
+      "path": "ui/index.html"
+    }
+  ],
+  "slotProviders": []
+}

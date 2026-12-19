@@ -1,0 +1,536 @@
+{
+  "official.enhancement": {
+    "manifest": {
+      "pluginId": "official.enhancement",
+      "name": "画面强化",
+      "version": "1.0.0",
+      "apiVersion": 1,
+      "runtime": {
+        "kind": "engine",
+        "abi": "arm64-v8a"
+      },
+      "permissions": [
+        "bus.read",
+        "bus.invoke"
+      ],
+      "capabilities": [
+        {
+          "capabilityId": "framegen",
+          "title": "帧生成",
+          "valueType": "object",
+          "operations": [
+            "start",
+            "stop",
+            "configure",
+            "requestConsent"
+          ]
+        },
+        {
+          "capabilityId": "npu",
+          "title": "NPU 适配与自检",
+          "valueType": "object",
+          "operations": [
+            "set",
+            "probe",
+            "inspect",
+            "setRestoreOnBoot",
+            "setRestoreWhenReady"
+          ]
+        },
+        {
+          "capabilityId": "upscale",
+          "title": "GPU 空间超分",
+          "valueType": "object",
+          "operations": [
+            "start",
+            "stop",
+            "configure",
+            "requestConsent"
+          ]
+        }
+      ],
+      "controls": [
+        {
+          "controlId": "framegenStart",
+          "label": "开启补帧",
+          "kind": "action",
+          "actions": [
+            {
+              "method": "bus.invoke",
+              "params": {
+                "capability": "official.enhancement/framegen",
+                "operation": "start",
+                "arguments": {}
+              }
+            }
+          ]
+        },
+        {
+          "controlId": "framegenStop",
+          "label": "停止补帧",
+          "kind": "action",
+          "actions": [
+            {
+              "method": "bus.invoke",
+              "params": {
+                "capability": "official.enhancement/framegen",
+                "operation": "stop",
+                "arguments": {}
+              }
+            }
+          ]
+        },
+        {
+          "controlId": "probe",
+          "label": "运行 NPU 自检",
+          "kind": "action",
+          "actions": [
+            {
+              "method": "bus.invoke",
+              "params": {
+                "capability": "official.enhancement/npu",
+                "operation": "probe"
+              }
+            }
+          ]
+        },
+        {
+          "controlId": "upscaleStart",
+          "label": "开启空间超分",
+          "kind": "action",
+          "actions": [
+            {
+              "method": "bus.invoke",
+              "params": {
+                "capability": "official.enhancement/upscale",
+                "operation": "start",
+                "arguments": {}
+              }
+            }
+          ]
+        },
+        {
+          "controlId": "upscaleStop",
+          "label": "停止空间超分",
+          "kind": "action",
+          "actions": [
+            {
+              "method": "bus.invoke",
+              "params": {
+                "capability": "official.enhancement/upscale",
+                "operation": "stop",
+                "arguments": {}
+              }
+            }
+          ]
+        }
+      ],
+      "consoleCards": [
+        {
+          "cardId": "frameGeneration",
+          "title": "真实帧生成",
+          "category": "enhancement",
+          "layoutType": "standard_controls",
+          "items": [
+            "framegenStart",
+            "framegenStop"
+          ]
+        },
+        {
+          "cardId": "upscale",
+          "title": "GPU 空间超分",
+          "category": "enhancement",
+          "layoutType": "standard_controls",
+          "items": [
+            "upscaleStart",
+            "upscaleStop"
+          ]
+        }
+      ],
+      "sidebarItems": [
+        {
+          "itemId": "framegenStart",
+          "group": "enhancement",
+          "controlId": "framegenStart",
+          "presentation": "action",
+          "defaultVisible": false
+        },
+        {
+          "itemId": "upscaleStart",
+          "group": "enhancement",
+          "controlId": "upscaleStart",
+          "presentation": "action",
+          "defaultVisible": false
+        },
+        {
+          "itemId": "fgQuick",
+          "group": "common",
+          "controlId": "framegenStart",
+          "presentation": "toggle",
+          "defaultVisible": false,
+          "pinnable": true
+        }
+      ],
+      "minHostApi": 2,
+      "descriptorRevision": 1,
+      "consolePages": [
+        {
+          "id": "visual",
+          "title": "画面强化",
+          "icon": "enhancement",
+          "after": "peripherals",
+          "category": "enhancement",
+          "layout": "columns",
+          "panels": [
+            {
+              "id": "scale",
+              "title": "超分辨率",
+              "icon": "screen",
+              "items": [
+                "upscale",
+                "sharpen",
+                "inputMode",
+                "upscaleStatus",
+                "display"
+              ]
+            },
+            {
+              "id": "frames",
+              "title": "插帧补帧",
+              "icon": "frames",
+              "items": [
+                "framegen",
+                "compute",
+                "engine",
+                "multiplier",
+                "npu",
+                "frameStats"
+              ]
+            }
+          ]
+        }
+      ],
+      "sidebarPages": [
+        {
+          "id": "quick",
+          "title": "强化",
+          "icon": "enhancement",
+          "after": "monitor",
+          "group": "enhancement",
+          "items": [
+            "upscale",
+            "framegen",
+            "npu",
+            "compute",
+            "engine",
+            "multiplier"
+          ]
+        }
+      ],
+      "hudMetrics": [
+        {
+          "id": "fgLatency",
+          "bind": "framegen.latencyMs",
+          "unit": "ms"
+        },
+        {
+          "id": "htpMs",
+          "bind": "framegen.inferenceMs",
+          "unit": "ms"
+        }
+      ],
+      "commands": [
+        "framegenStart",
+        "framegenStop",
+        "upscaleStart",
+        "upscaleStop"
+      ]
+    },
+    "files": {
+      "manifest.json": [
+        3115,
+        "4c7cb13f8a6432c6b67079628e0d76d0f29026894b8bbf4ead719926d76e18a6"
+      ],
+      "lib/libframeprobe.so": [
+        5286048,
+        "ebcf2313232426dc5878d7a0b980ae6c83c179154c943f435b44896eeb935076"
+      ],
+      "lib/liblsfgprobe.so": [
+        5404304,
+        "3d41f67c64df449bcd4ebbf49dab5518f89198d742dd383366d83d2bd1e7d4dc"
+      ],
+      "lib/libonnxruntime.so": [
+        23990744,
+        "f1caf5448b86fb5ab6584f26c219786dc3c807d20b2bc02667782c2dd3c7a32c"
+      ],
+      "lib/libonnxruntime4j_jni.so": [
+        111504,
+        "2483a05bd68484eb6f68cca5e4ff505184d0fb94cc576ef59592cfe072bc0c6e"
+      ],
+      "lib/libQnnHtp.so": [
+        5124472,
+        "327c4d8d0fde344f179e01a45d5f1a87ceb8b2781dc832ee40a16b00ad6354a3"
+      ],
+      "lib/libQnnHtpPrepare.so": [
+        91626448,
+        "76c4c6aebd2a8b2d1b124c883204fec671eb3b8294a9efe95f47b60198a54757"
+      ],
+      "lib/libQnnHtpV79Skel.so": [
+        20689620,
+        "d367934aa9342ac617e2b7d835be60fd24c5742d8a33dca4e5405260577600d4"
+      ],
+      "lib/libQnnHtpV79Stub.so": [
+        816224,
+        "857c2ee1ffc341c92284a4247f0259b1a6179fd6cc62d680266368c49589ed7e"
+      ],
+      "lib/libQnnSystem.so": [
+        4319464,
+        "edb7a38e50fb1351aa45a21150bf7b21f04ee9ff1276d4e420c23d5462141de3"
+      ],
+      "lsfg-shaders/alpha[0].spv": [
+        5992,
+        "9c5846fc731a1e645c9e04f2612ead974c474fef7fde64a712022ce03d8dc630"
+      ],
+      "lsfg-shaders/alpha[1].spv": [
+        19320,
+        "7a5346ab9ea725a1cbafa6ec31aae1792c758a1c7c50f6cb4ea0c952918acb38"
+      ],
+      "lsfg-shaders/alpha[2].spv": [
+        35840,
+        "a2848ef396b3f3d3bb93c0be5dd9b1646f1aeb47d0cccc089faa5393694b9eaa"
+      ],
+      "lsfg-shaders/alpha[3].spv": [
+        68760,
+        "167ffb0f179a59c13477e0fce86d04dd0da393c26985e35bef30f0fb056af9e7"
+      ],
+      "lsfg-shaders/beta[0].spv": [
+        14400,
+        "02fc451ce05aee4233e931dc950642726a158f1e3449bdf6456945f11eeb860f"
+      ],
+      "lsfg-shaders/beta[1].spv": [
+        19320,
+        "b1dafc91da005fb8437c30f3222d2abb6f8d887303b826a5acab3f3a19e32a00"
+      ],
+      "lsfg-shaders/beta[2].spv": [
+        19320,
+        "8f0ea11abf6f5114799fa0a6dfc6885c0c6a95bbc1388c51375772026d1cf100"
+      ],
+      "lsfg-shaders/beta[3].spv": [
+        19320,
+        "a3983b587d268cd1979fe5cd3b37947af595005f3b144265f4e7e897726df2b5"
+      ],
+      "lsfg-shaders/beta[4].spv": [
+        9648,
+        "bb5487f7d17fbccda8c861f98b8a0365211fc548f2ee442dee2d613a42d5c0f9"
+      ],
+      "lsfg-shaders/delta[0].spv": [
+        8736,
+        "abdf596bc63a7e0e336d15e0c20bbadcfe72c9aa44a740ee0e9073b98a0ae777"
+      ],
+      "lsfg-shaders/delta[1].spv": [
+        41580,
+        "bfc71827599c065f188d932a281887ee81f87adc19ae452ca04e21f7e46ef6cc"
+      ],
+      "lsfg-shaders/delta[2].spv": [
+        68824,
+        "81e4cf6bb4bd616f3bdd7317ca01a3cad306ffed7dea870e591748d211e20ea3"
+      ],
+      "lsfg-shaders/delta[3].spv": [
+        68760,
+        "ffbe4ee79d302799874d4b385b33b0cadb33c148cf664c0b88d673b4e23fa24f"
+      ],
+      "lsfg-shaders/delta[4].spv": [
+        16520,
+        "f3d07b42df829bc0bc365cdd93bc410a7067123671704ed4d3b22952b525ba6c"
+      ],
+      "lsfg-shaders/delta[5].spv": [
+        27308,
+        "3a59cd2968c1a8c0f8978742ef72bff52d00f0284939ee4937f66e707d699b2c"
+      ],
+      "lsfg-shaders/delta[6].spv": [
+        19304,
+        "6f5f69a97c59e237e498dc88265df237020b2b4d50fd5e84075032ce43dc36a9"
+      ],
+      "lsfg-shaders/delta[7].spv": [
+        19320,
+        "9d4703f4cabcd5f66a4b88e2e946936985d67df4e1271699c0b9d82758985395"
+      ],
+      "lsfg-shaders/delta[8].spv": [
+        19304,
+        "d4ea30b3c62529946336922d49c71570a6c48157534b7e6323d4c85668bc96b0"
+      ],
+      "lsfg-shaders/delta[9].spv": [
+        11736,
+        "a521015aa2d23c3f9a3c0348b071cd11e6016bc72ad671c4508233d8cc878c9c"
+      ],
+      "lsfg-shaders/gamma[0].spv": [
+        8736,
+        "abdf596bc63a7e0e336d15e0c20bbadcfe72c9aa44a740ee0e9073b98a0ae777"
+      ],
+      "lsfg-shaders/gamma[1].spv": [
+        41564,
+        "95c844144e4db11a83ef37500cb97a341dd09f58ba256e07d2f5bba375e649fe"
+      ],
+      "lsfg-shaders/gamma[2].spv": [
+        68872,
+        "bf7344a9890011bfee9a38a7ab4e1afb02b25ea19cb4b18e797844b7089515e1"
+      ],
+      "lsfg-shaders/gamma[3].spv": [
+        68792,
+        "e9650950636c93132e171f3de142e746245f7c155f4e20073ba89af0e89c049b"
+      ],
+      "lsfg-shaders/gamma[4].spv": [
+        16520,
+        "4a3d43b7e2707637a26ecef2dda840abbefd75bbe7c97da0230238117b045a29"
+      ],
+      "lsfg-shaders/generate.spv": [
+        4308,
+        "6db2d70f9fb405b1136bf7a4287dd22acd73eba5518b945186561122e91b1571"
+      ],
+      "lsfg-shaders/index.txt": [
+        766,
+        "76566829251b94a3d3e544910c6f08794004fe9cd7e8433ae1c5db8b17a5c27e"
+      ],
+      "lsfg-shaders/mipmaps.spv": [
+        8196,
+        "52e83c3b58a693cf075f9d8e89c0ffb4d78af1119c008dc70aeb493cfb8ee41d"
+      ],
+      "lsfg-shaders/p_alpha[0].spv": [
+        4388,
+        "12cf189463948c4e177f2b0e873a174d2353c03ad8b008617e1e25d1b7d00e59"
+      ],
+      "lsfg-shaders/p_alpha[1].spv": [
+        6316,
+        "44ec160b7481c89f03365d06fac9d898287223f098375eeda35d8159816076cc"
+      ],
+      "lsfg-shaders/p_alpha[2].spv": [
+        10712,
+        "b7b2e67c2d4ef90f6ec2314b6c6c49be6775734c0a268d56aaa6f0077f35fd9d"
+      ],
+      "lsfg-shaders/p_alpha[3].spv": [
+        19320,
+        "f94de4b5f922fcc99793fd44d041f8a55c18239126f37cec8d7f8deab8f6fdbd"
+      ],
+      "lsfg-shaders/p_beta[0].spv": [
+        10752,
+        "32e70cd888bc61fcc08df568baf8d2df18b678bb15e59ddfd5b4b4d8f110799a"
+      ],
+      "lsfg-shaders/p_beta[1].spv": [
+        19320,
+        "5918c8d1ebfb37f8ae9aeae2ddd996a355802dc8045000a8a7874d59a59e44f9"
+      ],
+      "lsfg-shaders/p_beta[2].spv": [
+        19320,
+        "24e295a38379a532a0b328541d7e7c1cdfec6853fe4e2fd05755607dc6f5cc5a"
+      ],
+      "lsfg-shaders/p_beta[3].spv": [
+        19320,
+        "d4c364bb3a8b2d4926c6f8611a26143fc1289311d638289b885aad4732484e5b"
+      ],
+      "lsfg-shaders/p_beta[4].spv": [
+        9648,
+        "b73928d3051dd6c366cb87a942b2188e5480f553d8b32039f98d50d292b60208"
+      ],
+      "lsfg-shaders/p_delta[0].spv": [
+        6096,
+        "777152b555b148914f27ba29ae3d86051c58db42e72cb38d63ddb2cf7ec92255"
+      ],
+      "lsfg-shaders/p_delta[1].spv": [
+        22692,
+        "28691858c6b781083992cd16bca8f38118a97c5c0a86c1f0c30c31a8eb73ef9f"
+      ],
+      "lsfg-shaders/p_delta[2].spv": [
+        19320,
+        "2654c72f4d6388f10f5ff05a98a256f200cec38d2e1d034403494cc5f14ca440"
+      ],
+      "lsfg-shaders/p_delta[3].spv": [
+        19320,
+        "39274fc9b517958adea1b8c8910bd10462587d5dc3fef3a5a4e503cc4235db96"
+      ],
+      "lsfg-shaders/p_delta[4].spv": [
+        9888,
+        "6c8ba3b60556a187dd3de217c5e193776da5775342f4e645ddfda06062251d79"
+      ],
+      "lsfg-shaders/p_delta[5].spv": [
+        16092,
+        "448b72dad9c64186c769fd97b13642be9f2e0ceb830263736a1ac9442cac47e8"
+      ],
+      "lsfg-shaders/p_delta[6].spv": [
+        6316,
+        "0f62a3882a3b871e99fe9d869e9dbc3604932c04228f22658a0cd5e560e6051d"
+      ],
+      "lsfg-shaders/p_delta[7].spv": [
+        6316,
+        "a50653ef23d302a5e81ffad298f8026bee29a36c4e4b798d031f4e96c3734628"
+      ],
+      "lsfg-shaders/p_delta[8].spv": [
+        6316,
+        "2122d40bb39349436b1e3a411daba4cd45d29326033d49475a345b2001c9bf27"
+      ],
+      "lsfg-shaders/p_delta[9].spv": [
+        6996,
+        "cea508016e92c54cec5799a829da42e746b5450d43a41886775cea6b19c97389"
+      ],
+      "lsfg-shaders/p_gamma[0].spv": [
+        6096,
+        "777152b555b148914f27ba29ae3d86051c58db42e72cb38d63ddb2cf7ec92255"
+      ],
+      "lsfg-shaders/p_gamma[1].spv": [
+        22692,
+        "acb7cde8a2ccd57e7e1ad69df52121d37aafca893cb0d2accf6b19f914a8a5fb"
+      ],
+      "lsfg-shaders/p_gamma[2].spv": [
+        19320,
+        "aa0e04c083bc0a889b6701f88b0a9c04dbfbfeca750d80f3b1c736ac8e7aef1b"
+      ],
+      "lsfg-shaders/p_gamma[3].spv": [
+        19320,
+        "7a15097fb51265f276b8f8b115190516959cf9674fe851c9b04dfc65c0b9ed82"
+      ],
+      "lsfg-shaders/p_gamma[4].spv": [
+        9920,
+        "bc2e3b9ea5a4a306d371e86aab03965085d874bd2eedd3433f429c04736a9cf8"
+      ],
+      "lsfg-shaders/p_generate.spv": [
+        4308,
+        "6db2d70f9fb405b1136bf7a4287dd22acd73eba5518b945186561122e91b1571"
+      ],
+      "lsfg-shaders/p_mipmaps.spv": [
+        8196,
+        "52e83c3b58a693cf075f9d8e89c0ffb4d78af1119c008dc70aeb493cfb8ee41d"
+      ],
+      "interpolation/midpoint.onnx": [
+        23021,
+        "3379f62485a1a6f12c16f408d9aceef90f6e125e48652058bbc40f6143f6aff0"
+      ],
+      "interpolation/motion.onnx": [
+        9479,
+        "a130f7b2479747a09f24017e419e0a56f3d941aa90e0becc5b295e03db64d0b0"
+      ],
+      "upscale/vendor/ffx_a.h": [
+        181915,
+        "f60e2722fcd13989523b9164d776ab382b3692791767f3bf8bb19967f763f3fb"
+      ],
+      "upscale/vendor/ffx_fsr1.h": [
+        60310,
+        "93c3922362ea7fc99cbcc698ca30c98de4f8c246d1fbb0b09e015ddef38ce3a5"
+      ],
+      "upscale/vendor/FSR-LICENSE": [
+        1094,
+        "db089274ce766da70f5b7d791029c3486f9f9e27c8c79c652689603d3192e802"
+      ],
+      "upscale/vendor/provenance.json": [
+        816,
+        "97db55fd4191b986512b40a31f2ea28d7f1e77a8398e80ed4c40cfd524d597de"
+      ],
+      "upscale/vendor/SGSR-LICENSE": [
+        1556,
+        "bc496633d3db8c6ca1362216ec382d361b69c7d5518acd6bbfd91503febfb3ef"
+      ],
+      "upscale/vendor/sgsr1.frag": [
+        4213,
+        "93e8db987dc79f62e68805f968d63989e5d50daebe4d040e4c7104047ad49139"
+      ]
+    }
+  }
+}

@@ -1,0 +1,667 @@
+{
+  "pluginId": "official.core",
+  "name": "官方基础套件",
+  "version": "0.8.1",
+  "apiVersion": 1,
+  "runtime": {
+    "kind": "native"
+  },
+  "permissions": [
+    "bus.read",
+    "bus.invoke",
+    "app.intent",
+    "app.media"
+  ],
+  "targets": {
+    "packages": [
+      "*"
+    ]
+  },
+  "capabilities": [
+    {
+      "capabilityId": "brightness",
+      "title": "系统亮度",
+      "valueType": "number",
+      "unit": "%",
+      "operations": [
+        "set"
+      ]
+    },
+    {
+      "capabilityId": "volume",
+      "title": "媒体音量",
+      "valueType": "number",
+      "unit": "%",
+      "operations": [
+        "set"
+      ]
+    },
+    {
+      "capabilityId": "battery",
+      "title": "电池电量",
+      "valueType": "number",
+      "unit": "%",
+      "operations": []
+    },
+    {
+      "capabilityId": "channel",
+      "title": "辅助通道",
+      "valueType": "object",
+      "operations": [
+        "refresh"
+      ]
+    },
+    {
+      "capabilityId": "foreground",
+      "title": "前台应用来源",
+      "valueType": "object",
+      "operations": []
+    },
+    {
+      "capabilityId": "scope",
+      "title": "配置作用域",
+      "valueType": "object",
+      "operations": [
+        "select"
+      ]
+    },
+    {
+      "capabilityId": "profiles",
+      "title": "已保存配置",
+      "valueType": "object",
+      "operations": [
+        "save",
+        "apply",
+        "restore"
+      ]
+    },
+    {
+      "capabilityId": "fan",
+      "title": "风扇控制",
+      "valueType": "object",
+      "operations": [
+        "set"
+      ],
+      "range": {
+        "min": 30,
+        "max": 50,
+        "unit": "PWM%",
+        "points": 5
+      }
+    },
+    {
+      "capabilityId": "fanRpm",
+      "title": "风扇转速",
+      "valueType": "number",
+      "operations": []
+    },
+    {
+      "capabilityId": "temperature",
+      "title": "芯片温度",
+      "valueType": "number",
+      "operations": []
+    },
+    {
+      "capabilityId": "fps",
+      "title": "游戏限帧配置",
+      "valueType": "object",
+      "operations": [
+        "set"
+      ],
+      "options": [
+        0,
+        30,
+        60,
+        120
+      ]
+    },
+    {
+      "capabilityId": "frames",
+      "title": "实际呈现帧率/帧时间",
+      "valueType": "object",
+      "operations": []
+    },
+    {
+      "capabilityId": "cpuUsage",
+      "title": "CPU占用",
+      "valueType": "number",
+      "operations": []
+    },
+    {
+      "capabilityId": "cpuFrequency",
+      "title": "CPU大核频率",
+      "valueType": "number",
+      "operations": []
+    },
+    {
+      "capabilityId": "cpuClusters",
+      "title": "CPU簇频率",
+      "valueType": "object",
+      "operations": []
+    },
+    {
+      "capabilityId": "gpuUsage",
+      "title": "GPU占用",
+      "valueType": "number",
+      "operations": []
+    },
+    {
+      "capabilityId": "gpuFrequency",
+      "title": "GPU频率",
+      "valueType": "number",
+      "operations": []
+    },
+    {
+      "capabilityId": "memory",
+      "title": "已用内存",
+      "valueType": "number",
+      "operations": []
+    },
+    {
+      "capabilityId": "power",
+      "title": "整机功耗",
+      "valueType": "number",
+      "operations": []
+    },
+    {
+      "capabilityId": "networkLatency",
+      "title": "网络延迟",
+      "valueType": "number",
+      "operations": []
+    },
+    {
+      "capabilityId": "wifi",
+      "title": "Wi-Fi状态",
+      "valueType": "object",
+      "operations": [
+        "set",
+        "settings"
+      ]
+    },
+    {
+      "capabilityId": "bluetooth",
+      "title": "蓝牙状态",
+      "valueType": "object",
+      "operations": [
+        "set",
+        "settings"
+      ]
+    },
+    {
+      "capabilityId": "haptics",
+      "title": "震动强度预览",
+      "valueType": "object",
+      "operations": [
+        "preview",
+        "cancel",
+        "test"
+      ]
+    },
+    {
+      "capabilityId": "hud",
+      "title": "悬浮HUD配置",
+      "valueType": "object",
+      "operations": [
+        "set"
+      ]
+    },
+    {
+      "capabilityId": "batteryDetails",
+      "title": "电池详细遥测",
+      "valueType": "object",
+      "operations": []
+    },
+    {
+      "capabilityId": "display",
+      "title": "显示设备",
+      "valueType": "object",
+      "operations": []
+    },
+    {
+      "capabilityId": "memoryDetails",
+      "title": "内存详细遥测",
+      "valueType": "object",
+      "operations": []
+    },
+    {
+      "capabilityId": "recorder",
+      "title": "屏幕录制",
+      "valueType": "object",
+      "operations": [
+        "configure",
+        "start",
+        "stop",
+        "toggle",
+        "listFiles",
+        "deleteFile",
+        "openFile"
+      ]
+    },
+    {
+      "capabilityId": "rgb",
+      "title": "摇杆 RGB",
+      "valueType": "object",
+      "operations": [
+        "set"
+      ]
+    },
+    {
+      "capabilityId": "displayColor",
+      "title": "屏幕调色",
+      "valueType": "object",
+      "operations": [
+        "set",
+        "reset"
+      ]
+    },
+    {
+      "capabilityId": "gamepad",
+      "title": "按键配置与宏",
+      "valueType": "object",
+      "operations": [
+        "set",
+        "configure",
+        "reset",
+        "cancel",
+        "createProfile",
+        "duplicateProfile",
+        "selectProfile",
+        "renameProfile",
+        "deleteProfile",
+        "bind",
+        "saveMacro",
+        "deleteMacro"
+      ]
+    },
+    {
+      "capabilityId": "performance",
+      "title": "原厂性能模式",
+      "valueType": "object",
+      "operations": []
+    }
+  ],
+  "controls": [
+    {
+      "controlId": "brightness",
+      "label": "亮度",
+      "kind": "slider",
+      "capability": "official.core/brightness",
+      "min": 2,
+      "max": 100,
+      "unit": "%"
+    },
+    {
+      "controlId": "volume",
+      "label": "音量",
+      "kind": "slider",
+      "capability": "official.core/volume",
+      "min": 0,
+      "max": 100,
+      "unit": "%"
+    },
+    {
+      "controlId": "battery",
+      "label": "电量",
+      "kind": "metric",
+      "capability": "official.core/battery",
+      "min": 0,
+      "max": 100,
+      "unit": "%"
+    },
+    {
+      "controlId": "temperature",
+      "label": "芯片温度",
+      "kind": "metric",
+      "capability": "official.core/temperature",
+      "unit": "°C"
+    },
+    {
+      "controlId": "fanRpm",
+      "label": "风扇转速",
+      "kind": "metric",
+      "capability": "official.core/fanRpm",
+      "unit": " RPM"
+    },
+    {
+      "controlId": "fanFactory",
+      "label": "交还原厂",
+      "kind": "action",
+      "actions": [
+        {
+          "method": "bus.invoke",
+          "params": {
+            "capability": "official.core/fan",
+            "operation": "set",
+            "arguments": {
+              "mode": "原厂"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "controlId": "fan35",
+      "label": "手动 35%",
+      "kind": "action",
+      "actions": [
+        {
+          "method": "bus.invoke",
+          "params": {
+            "capability": "official.core/fan",
+            "operation": "set",
+            "arguments": {
+              "mode": "手动",
+              "manualPercent": 35
+            }
+          }
+        }
+      ]
+    },
+    {
+      "controlId": "hudStandard",
+      "label": "开启标准 HUD",
+      "kind": "action",
+      "actions": [
+        {
+          "method": "bus.invoke",
+          "params": {
+            "capability": "official.core/hud",
+            "operation": "set",
+            "arguments": {
+              "preset": "标准",
+              "metrics": [
+                0,
+                1,
+                6,
+                10
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "controlId": "hudOff",
+      "label": "关闭 HUD",
+      "kind": "action",
+      "actions": [
+        {
+          "method": "bus.invoke",
+          "params": {
+            "capability": "official.core/hud",
+            "operation": "set",
+            "arguments": {
+              "preset": "关闭"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "controlId": "wifiSettings",
+      "label": "系统 Wi-Fi 设置",
+      "kind": "action",
+      "actions": [
+        {
+          "method": "bus.invoke",
+          "params": {
+            "capability": "official.core/wifi",
+            "operation": "settings",
+            "arguments": {}
+          }
+        }
+      ]
+    },
+    {
+      "controlId": "btSettings",
+      "label": "系统蓝牙设置",
+      "kind": "action",
+      "actions": [
+        {
+          "method": "bus.invoke",
+          "params": {
+            "capability": "official.core/bluetooth",
+            "operation": "settings",
+            "arguments": {}
+          }
+        }
+      ]
+    },
+    {
+      "controlId": "hapticTest",
+      "label": "震动强度预览",
+      "kind": "slider",
+      "capability": "official.core/haptics",
+      "operation": "preview",
+      "argumentKey": "amplitude",
+      "valueField": "amplitude",
+      "min": 0,
+      "max": 255,
+      "unit": ""
+    },
+    {
+      "controlId": "recorderToggle",
+      "label": "屏幕录制",
+      "kind": "action",
+      "actions": [
+        {
+          "method": "bus.invoke",
+          "params": {
+            "capability": "official.core/recorder",
+            "operation": "toggle",
+            "arguments": {}
+          }
+        }
+      ]
+    },
+    {
+      "controlId": "rgbBrightness",
+      "label": "灯光亮度",
+      "kind": "slider",
+      "capability": "official.core/rgb",
+      "operation": "set",
+      "argumentKey": "brightness",
+      "valueField": "brightness",
+      "min": 0,
+      "max": 100,
+      "unit": "%"
+    },
+    {
+      "controlId": "saturation",
+      "label": "屏幕饱和度",
+      "kind": "slider",
+      "capability": "official.core/displayColor",
+      "operation": "set",
+      "argumentKey": "saturation",
+      "valueField": "saturation",
+      "min": 0,
+      "max": 100,
+      "unit": "%"
+    },
+    {
+      "controlId": "nightActive",
+      "label": "护眼色温",
+      "kind": "toggle",
+      "capability": "official.core/displayColor",
+      "operation": "set",
+      "argumentKey": "nightActive",
+      "valueField": "nightActive"
+    },
+    {
+      "controlId": "mappingEnabled",
+      "label": "启用按键绑定",
+      "kind": "toggle",
+      "capability": "official.core/gamepad",
+      "operation": "configure",
+      "argumentKey": "enabled",
+      "valueField": "enabled"
+    }
+  ],
+  "consoleCards": [
+    {
+      "cardId": "display",
+      "title": "显示与音频",
+      "category": "peripherals",
+      "layoutType": "standard_controls",
+      "items": [
+        "brightness",
+        "volume"
+      ]
+    },
+    {
+      "cardId": "battery",
+      "title": "电池状态",
+      "category": "monitoring",
+      "layoutType": "standard_controls",
+      "items": [
+        "battery"
+      ]
+    },
+    {
+      "cardId": "cooling",
+      "title": "真实散热",
+      "category": "cooling",
+      "layoutType": "metric_grid",
+      "items": [
+        "temperature",
+        "fanRpm",
+        "fanFactory",
+        "fan35"
+      ]
+    },
+    {
+      "cardId": "hud",
+      "title": "悬浮监控",
+      "category": "monitoring",
+      "layoutType": "standard_controls",
+      "items": [
+        "hudStandard",
+        "hudOff"
+      ]
+    },
+    {
+      "cardId": "connections",
+      "title": "连接与震动",
+      "category": "peripherals",
+      "layoutType": "standard_controls",
+      "items": [
+        "wifiSettings",
+        "btSettings",
+        "hapticTest"
+      ]
+    },
+    {
+      "cardId": "recorder",
+      "title": "屏幕录制",
+      "layoutType": "standard_controls",
+      "items": [
+        "recorderToggle"
+      ],
+      "category": "extensions"
+    },
+    {
+      "cardId": "peripheralHardware",
+      "title": "原厂外设",
+      "category": "peripherals",
+      "layoutType": "standard_controls",
+      "items": [
+        "rgbBrightness",
+        "saturation",
+        "nightActive",
+        "mappingEnabled"
+      ]
+    }
+  ],
+  "sidebarItems": [
+    {
+      "itemId": "brightness",
+      "group": "common",
+      "controlId": "brightness",
+      "presentation": "slider",
+      "defaultVisible": true
+    },
+    {
+      "itemId": "volume",
+      "group": "common",
+      "controlId": "volume",
+      "presentation": "slider",
+      "defaultVisible": true
+    },
+    {
+      "itemId": "fanFactory",
+      "group": "performance",
+      "controlId": "fanFactory",
+      "presentation": "action",
+      "defaultVisible": true
+    },
+    {
+      "itemId": "hudStandard",
+      "group": "monitor",
+      "controlId": "hudStandard",
+      "presentation": "action",
+      "defaultVisible": true
+    },
+    {
+      "itemId": "hudOff",
+      "group": "monitor",
+      "controlId": "hudOff",
+      "presentation": "action",
+      "defaultVisible": true
+    },
+    {
+      "itemId": "hapticTest",
+      "group": "peripherals",
+      "controlId": "hapticTest",
+      "presentation": "action",
+      "defaultVisible": true
+    },
+    {
+      "itemId": "recorderToggle",
+      "controlId": "recorderToggle",
+      "group": "common",
+      "defaultVisible": false,
+      "presentation": "action"
+    },
+    {
+      "itemId": "rgbBrightness",
+      "controlId": "rgbBrightness",
+      "group": "peripherals",
+      "presentation": "slider",
+      "defaultVisible": false
+    },
+    {
+      "itemId": "saturation",
+      "controlId": "saturation",
+      "group": "peripherals",
+      "presentation": "slider",
+      "defaultVisible": false
+    },
+    {
+      "itemId": "nightActive",
+      "controlId": "nightActive",
+      "group": "peripherals",
+      "presentation": "toggle",
+      "defaultVisible": false
+    },
+    {
+      "itemId": "mappingEnabled",
+      "controlId": "mappingEnabled",
+      "group": "peripherals",
+      "presentation": "toggle",
+      "defaultVisible": false
+    }
+  ],
+  "entries": [],
+  "slotProviders": [
+    {
+      "providerId": "official.sidebar",
+      "slot": "slot.sidebar",
+      "title": "官方侧栏"
+    },
+    {
+      "providerId": "official.hud",
+      "slot": "slot.hud",
+      "title": "官方 HUD"
+    }
+  ]
+}

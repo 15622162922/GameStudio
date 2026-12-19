@@ -1,0 +1,39 @@
+{
+  "pluginId": "community.lightgrid",
+  "name": "轻格侧栏",
+  "version": "1.8.0",
+  "apiVersion": 1,
+  "minHostApi": 1,
+  "descriptorRevision": 7,
+  "runtime": {
+    "kind": "web",
+    "ui": "ui/index.html"
+  },
+  "permissions": [
+    "bus.read",
+    "bus.invoke"
+  ],
+  "targets": {
+    "packages": [],
+    "hosts": []
+  },
+  "capabilities": [],
+  "controls": [],
+  "consoleCards": [],
+  "sidebarItems": [],
+  "entries": [
+    {
+      "entryId": "main",
+      "title": "预览界面",
+      "path": "ui/index.html"
+    }
+  ],
+  "slotProviders": [
+    {
+      "providerId": "sidebar",
+      "slot": "slot.sidebar",
+      "title": "轻格侧栏",
+      "entry": "ui/index.html"
+    }
+  ]
+}

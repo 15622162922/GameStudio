@@ -1,0 +1,23 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="1254" android:viewportHeight="1254">
+    <!-- Match the colour mark. The D-pad and face buttons are transparent. -->
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="
+            M474,154 H1045 C1119,154 1164,193 1164,260
+            C1164,324 1131,376 1083,376 H579
+            C509,376 475,415 461,483 L400,800
+            C387,867 414,901 476,901 H734
+            C791,901 815,869 825,820 L838,758 H649
+            C613,758 590,732 598,696 L617,611
+            Q631,543 710,543 H1080 Q1169,543 1154,619
+            L1106,850 Q1058,1103 820,1103 H291
+            C143,1103 43,973 79,811 L148,483
+            C184,308 321,154 474,154 Z
+            M232,545 Q232,530 247,530 H298 Q314,530 314,545
+            V605 H374 Q389,605 389,620 V672 Q389,687 374,687
+            H314 V747 Q314,762 298,762 H247 Q232,762 232,747
+            V687 H172 Q157,687 157,672 V620 Q157,605 172,605 H232 Z
+            M881,658 a39,39 0,1 0,78 0 a39,39 0,1 0,-78 0 Z
+            M993,658 a39,39 0,1 0,78 0 a39,39 0,1 0,-78 0 Z" />
+</vector>

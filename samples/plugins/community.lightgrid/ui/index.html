@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<body>
+<main class="shell">
+  <header><h1>轻格 · 控制中心</h1><small>HPLUGIN</small><button id="close">关闭 ×</button></header>
+  <div class="grid">
+    <section class="tile"><small>系统亮度</small><div class="value" id="brightnessValue">—</div><input aria-label="系统亮度" id="brightness" type="range" min="2" max="100"></section>
+    <section class="tile"><small>媒体音量</small><div class="value" id="volumeValue">—</div><input aria-label="媒体音量" id="volume" type="range" min="0" max="100"></section>
+    <section class="tile"><small>电池电量</small><div class="value" id="batteryValue">—</div><button id="rgbToggle">摇杆灯</button></section>
+  </div>
+  <div class="grid secondary">
+    <section class="tile"><small>芯片温度</small><div class="value" id="temperatureValue">—</div><small id="channelState">连接中</small></section>
+    <section class="tile"><small>风扇 · 30–50%</small><div class="value compact" id="fanValue">—</div><div class="controls"><button id="fanFactory">原厂</button><button id="fanManual">手动 35%</button></div></section>
+    <section class="tile"><small>实时悬浮监控</small><div class="value compact" id="hudValue">—</div><div class="controls"><button id="hudOn">标准</button><button id="hudOff">关闭</button></div></section>
+  </div>
+  <div class="generation"><span><small>帧生成</small><br><strong id="fgState">—</strong></span><button id="fgToggle">开启</button><button id="fgBackend">WFG</button><button id="fgMultiplier">×2</button></div>
+  <div class="generation spatial"><span><small>空间超分</small><br><strong id="upState">—</strong></span><button id="upToggle">开启 SGSR</button><button id="upAlgorithm">SGSR</button><button id="upQuality">均衡</button><label>锐化 <input id="upSharpen" aria-label="超分锐化" type="range" min="0" max="100" value="35"></label></div>
+  <div class="rows" id="contributions"><button id="recordToggle">屏幕录制</button></div>
+  <div id="status" role="status"></div>
+  <footer><span>✚ 移动</span><span><kbd>A</kbd> 确认</span><span><kbd>B</kbd> 返回</span><span><kbd>L1</kbd> <kbd>R1</kbd> 切换</span></footer>
+</main>
+<script src="/odin.js"></script><script src="main.js"></script>
+</body></html>

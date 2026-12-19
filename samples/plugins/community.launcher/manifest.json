@@ -1,0 +1,52 @@
+{
+  "pluginId": "community.launcher",
+  "name": "快捷启动",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "minHostApi": 1,
+  "descriptorRevision": 1,
+  "runtime": {
+    "kind": "web",
+    "ui": "ui/index.html"
+  },
+  "permissions": [
+    "app.intent"
+  ],
+  "targets": {
+    "packages": [
+      "com.limelight.unofficialA",
+      "com.droiddeck.launcher",
+      "com.baidu.drive.app"
+    ],
+    "hosts": []
+  },
+  "capabilities": [],
+  "controls": [
+    {
+      "controlId": "open",
+      "label": "应用列表",
+      "kind": "entry",
+      "entryId": "main"
+    }
+  ],
+  "consoleCards": [
+    {
+      "cardId": "apps",
+      "title": "应用快捷",
+      "category": "extensions",
+      "layoutType": "standard_controls",
+      "items": [
+        "open"
+      ]
+    }
+  ],
+  "sidebarItems": [],
+  "entries": [
+    {
+      "entryId": "main",
+      "title": "应用快捷",
+      "path": "ui/index.html"
+    }
+  ],
+  "slotProviders": []
+}

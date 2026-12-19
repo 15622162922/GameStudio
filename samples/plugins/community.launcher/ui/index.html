@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><body><main class="shell"><header><h1>应用快捷</h1><small>HPLUGIN</small><button id="close">关闭 ×</button></header><div id="apps" class="rows"></div><div id="status"></div><footer><span>✚ 移动</span><span>A 确认</span><span>B 返回</span><span>L1 / R1 切换</span></footer></main><script src="/odin.js"></script><script>let index=0;function focusables(){return [...document.querySelectorAll('button:not(:disabled),input:not(:disabled)')];}function focusAt(n){let a=focusables();index=Math.max(0,Math.min(a.length-1,n));a[index]?.focus();}OdinInput.subscribe(e=>{if(e.action!=='down')return;const el=document.activeElement;if(e.key==='B'){if(el?.tagName==='INPUT'){document.getElementById('close').focus();return;}OdinInput.close();return;}if(el?.tagName==='INPUT'&&['left','right'].includes(e.key)){el.value=Math.max(+el.min,Math.min(+el.max,+el.value+(e.key==='right'?5:-5)));el.dispatchEvent(new Event('input'));return;}if(e.key==='A'){el?.click();return;}let all=focusables();index=Math.max(0,all.indexOf(el));if(['right','down','R1'].includes(e.key))focusAt((index+1)%all.length);if(['left','up','L1'].includes(e.key))focusAt((index+all.length-1)%all.length);});document.getElementById('close').onclick=()=>OdinInput.close();window.addEventListener('error',e=>document.getElementById('status').textContent=e.message);function error(e){document.getElementById('status').textContent=e.message||String(e)}const apps=[
+  [
+    "com.limelight.unofficialA",
+    "Moonlight"
+  ],
+  [
+    "com.droiddeck.launcher",
+    "DroidDeck"
+  ],
+  [
+    "com.baidu.drive.app",
+    "百度网盘"
+  ]
+];for(let [pkg,name]of apps){let b=document.createElement('button');b.textContent=name+' · 查询中';b.onclick=()=>OdinApp.launch(pkg).catch(error);document.getElementById('apps').append(b);OdinApp.queryInstalled(pkg).then(s=>b.textContent=name+' · '+(s.status==='installed'?'已安装':'未确认')).catch(error);};Promise.resolve(window.odinStartup).then(()=>OdinPlugin.ready());OdinInput.onVisibility(v=>{if(v)Promise.resolve(window.odinResume?.()).then(()=>OdinPlugin.ready());});focusAt(1);</script></body></html>
