@@ -77,6 +77,10 @@ final class OdinPeripheralBridge {
     }
 
     private static String privileged(String command) throws Exception {
+        return privileged(command, true);
+    }
+
+    static String privileged(String command, boolean expectReply) throws Exception {
         IBinder binder =
                 (IBinder)
                         Class.forName("android.os.ServiceManager")
@@ -85,8 +89,9 @@ final class OdinPeripheralBridge {
         if (binder == null) throw new IOException("原厂 PServer 不可用");
         Parcel in = Parcel.obtain(), out = Parcel.obtain();
         try {
-            in.writeStringArray(new String[] {command, "1"});
+            in.writeStringArray(new String[] {command, expectReply ? "1" : "0"});
             if (!binder.transact(0, in, out, 0)) throw new IOException("原厂服务拒绝请求");
+            if (!expectReply) return "";
             byte[] b = out.createByteArray();
             return b == null ? "" : new String(b, StandardCharsets.UTF_8);
         } finally {

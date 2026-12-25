@@ -28,7 +28,7 @@ public final class NpuRestoreJob extends JobService {
         if (count >= 4 || !NpuRestoreReceiver.eligible(this, prefs)) return false;
         prefs.edit().putInt("jobAttempts", count + 1).apply();
         running = params;
-        deadline = SystemClock.elapsedRealtime() + 32000;
+        deadline = SystemClock.elapsedRealtime() + 90000;
         handler.post(this::check);
         return true;
     }

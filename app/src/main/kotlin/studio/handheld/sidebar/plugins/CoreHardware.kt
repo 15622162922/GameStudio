@@ -197,9 +197,10 @@ class CoreHardware(private val r:PackageRuntime) {
                     }
                     publishGeneration()
                     val value=FrameCompute.snapshot()
+                    val driver=value.optJSONObject("driver")
                     val status=when{
-                        value.optBoolean("probing")->"pending"
-                        value.getJSONObject("driver").optString("state")=="missing" && operation !in setOf("setRestoreWhenReady","setRestoreOnBoot") && (operation!="set" || args.optBoolean("enabled"))->"needsDriver"
+                        value.optBoolean("probing")||driver?.optBoolean("activating")==true->"pending"
+                        driver?.optString("state")=="missing" && operation !in setOf("setRestoreWhenReady","setRestoreOnBoot") && (operation!="set" || args.optBoolean("enabled"))->"needsDriver"
                         else->"succeeded"
                     }
                     done(obj("status" to status,"reported" to value),null)

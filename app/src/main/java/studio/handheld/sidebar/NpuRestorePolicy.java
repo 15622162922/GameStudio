@@ -29,7 +29,20 @@ final class NpuRestorePolicy {
             boolean blocked,
             boolean interactive,
             boolean automaticAllowed) {
+        return next(desired, driver, ready, checking, blocked, interactive, automaticAllowed, false);
+    }
+
+    static Step next(
+            boolean desired,
+            NpuPlatform.State driver,
+            boolean ready,
+            boolean checking,
+            boolean blocked,
+            boolean interactive,
+            boolean automaticAllowed,
+            boolean activating) {
         if (!desired || driver == NpuPlatform.State.UNSUPPORTED) return Step.OFF;
+        if (activating) return Step.CHECKING;
         if (driver == NpuPlatform.State.MISSING) return Step.WAIT_DRIVER;
         if (checking) return Step.CHECKING;
         if (ready) return Step.READY;

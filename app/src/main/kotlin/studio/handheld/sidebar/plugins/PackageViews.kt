@@ -274,7 +274,7 @@ fun openPluginEntry(runtime:PackageRuntime,id:String,entryId:String) {
                             CButton("画面强化",Modifier.width(185.dp).glass(),enabled=enabled,icon="right"){s.openPage(p.id+"/visual")}
                             CButton("检查引擎加载",Modifier.width(185.dp).glass(),enabled=enabled&&!r.inspecting){r.inspectGpu()}
                             if(n.optString("policy","NONE")!="NONE")
-                                CButton("验证 NPU 模型",Modifier.width(185.dp).glass(),enabled=enabled&&!n.optBoolean("probing")){s.invoke("npu","probe")}
+                                CButton("验证 NPU 模型",Modifier.width(185.dp).glass(),enabled=enabled&&!n.optBoolean("probing")&&n.optJSONObject("driver")?.optBoolean("activating")!=true){s.invoke("npu","probe")}
                         }
                         if(!enabled)TextLine("需启用官方基础套件",14,Muted)
                         else{

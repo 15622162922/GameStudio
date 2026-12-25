@@ -14,6 +14,7 @@ public final class FrameCompute {
     private static final java.util.concurrent.ExecutorService PROBE =
             Executors.newSingleThreadExecutor();
     private static volatile InterpolationAdapter adapter;
+    private static Context appContext;
     private static android.content.SharedPreferences prefs;
     private static boolean probing;
     private static volatile boolean ready;
@@ -103,6 +104,7 @@ public final class FrameCompute {
         if (attached == enabled) return;
         attached = enabled;
         if (!enabled) {
+            appContext = null;
             switchOff();
             platform = NpuPlatform.UNSUPPORTED;
             adapter = null;
@@ -110,6 +112,8 @@ public final class FrameCompute {
             FrameSession.changed();
             return;
         }
+        appContext = context.getApplicationContext();
+        OdinCdspActivator.attach(context);
         prefs = context.getSharedPreferences(NpuRestoreReceiver.PREFS, 0);
         boot = NpuRestoreReceiver.boot(context);
         stamp = NpuRestoreReceiver.stamp(EnginePacks.get(context));
@@ -152,15 +156,26 @@ public final class FrameCompute {
     }
 
     private static void activate(boolean automatic) {
-        if (attemptMade || !NpuRestorePolicy.canActivate(platform, automatic, presence)) return;
+        if (attemptMade
+                || platform.isActivating()
+                || !NpuRestorePolicy.canActivate(platform, automatic, presence)) return;
         attemptMade = true;
         owned = platform.requestActivation();
+        if (owned || platform.isActivating()) FrameSession.changed();
         observe();
     }
 
     private static NpuRestorePolicy.Step step(boolean interactive, boolean allowed) {
+        boolean activating = platform.isActivating();
         return NpuRestorePolicy.next(
-                desired, presence, ready, probing, blocked, interactive, allowed);
+                desired,
+                presence,
+                ready,
+                probing || activating,
+                blocked,
+                interactive,
+                allowed,
+                activating);
     }
 
     static NpuRestorePolicy.Step recover(Context context) {
@@ -170,11 +185,31 @@ public final class FrameCompute {
         return step(interactive(context), true);
     }
 
+    static void onActivationFinished(boolean activated) {
+        MAIN.post(
+                () -> {
+                    if (!attached) return;
+                    observe();
+                    FrameSession.changed();
+                    Context context = appContext;
+                    if (!activated
+                            || context == null
+                            || !desired
+                            || blocked
+                            || probing
+                            || ready
+                            || isBusy()
+                            || platform.isActivating()) return;
+                    refresh(context, false);
+                });
+    }
+
     public static void refresh(Context context, boolean entering) {
         if (!attached || adapter == null || adapter.policy() == InterpolationAdapter.Policy.NONE)
             return;
         observe();
-        if (!desired || blocked || probing || ready || isBusy()) return;
+        if (!desired || blocked || probing || ready || isBusy() || platform.isActivating())
+            return;
         boolean automatic = adapter.policy() == InterpolationAdapter.Policy.AUTOMATIC;
         if (!interactive(context)) return;
         if (autoRestore()) activate(true);
@@ -210,6 +245,7 @@ public final class FrameCompute {
         observe();
         if (ready || probing) return;
         activate(false);
+        if (platform.isActivating()) return;
         probe(c);
     }
 
@@ -217,6 +253,7 @@ public final class FrameCompute {
         if (!attached || adapter.policy() == InterpolationAdapter.Policy.NONE)
             throw new IllegalStateException("此设备暂无 NPU 适配");
         observe();
+        if (platform.isActivating()) return;
         if (probing || ready) return;
         if (isBusy()) throw new IllegalStateException("上次验证仍在释放");
         if (!interactive(c)) throw new IllegalStateException("请先解锁掌机");
@@ -396,15 +433,21 @@ public final class FrameCompute {
                     adapter == null ? InterpolationAdapter.Policy.NONE : adapter.policy();
             boolean missing = presence == NpuPlatform.State.MISSING;
             boolean manual = p == InterpolationAdapter.Policy.SWITCH;
+            boolean activating = platform.isActivating();
+            String activationError = platform.activationError();
             String msg =
                     p == InterpolationAdapter.Policy.NONE
                             ? "此设备暂无 NPU 适配"
-                            : probing
-                                    ? "正在验证运动估计与合成"
-                                    : missing
-                                            ? (desired
-                                                    ? "等待系统驱动 · 当前使用 GPU"
-                                                    : "未检测到 cDSP 驱动 · GPU 可用")
+                            : activating
+                                    ? "正在启用 NPU · 请稍候"
+                                    : probing
+                                            ? "正在验证运动估计与合成"
+                                            : missing
+                                                    ? (desired
+                                                            ? (activationError.isEmpty()
+                                                                    ? "等待系统驱动 · 当前使用 GPU"
+                                                                    : "NPU 启用失败：" + activationError)
+                                                            : "未检测到 cDSP 驱动 · GPU 可用")
                                             : ready
                                                     ? "双模型验证通过"
                                                     : !detail.isEmpty()
@@ -439,7 +482,15 @@ public final class FrameCompute {
                                     "state",
                                     p == InterpolationAdapter.Policy.NONE
                                             ? "unsupported"
-                                            : missing ? "missing" : verified ? "ready" : "unknown");
+                                            : activating
+                                                    ? "activating"
+                                                    : missing
+                                                            ? "missing"
+                                                            : verified ? "ready" : "unknown")
+                            .put("activating", activating)
+                            .put(
+                                    "activationError",
+                                    activationError.isEmpty() ? JSONObject.NULL : activationError);
             JSONObject recovery =
                     new JSONObject()
                             .put("blocked", blocked)
@@ -459,13 +510,15 @@ public final class FrameCompute {
                     new JSONObject()
                             .put(
                                     "state",
-                                    probing
-                                            ? "checking"
-                                            : verified
-                                                    ? "passed"
-                                                    : missing
-                                                            ? "blocked"
-                                                            : issue != null ? "failed" : "idle")
+                                    activating
+                                            ? "activating"
+                                            : probing
+                                                    ? "checking"
+                                                    : verified
+                                                            ? "passed"
+                                                            : missing
+                                                                    ? "blocked"
+                                                                    : issue != null ? "failed" : "idle")
                             .put("verifiedAt", verifiedAt == 0 ? JSONObject.NULL : verifiedAt)
                             .put("motion", motionPass)
                             .put("midpoint", midpointPass);
@@ -489,7 +542,7 @@ public final class FrameCompute {
                                     : JSONObject.NULL)
                     .put(
                             "probeIssue",
-                            missing
+                            missing && !activating
                                     ? NpuProbeIssue.NO_DEVICE.code
                                     : issue == null ? JSONObject.NULL : issue.code)
                     .put("probeError", probeError.isEmpty() ? JSONObject.NULL : probeError)

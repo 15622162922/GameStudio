@@ -88,6 +88,16 @@ public class NpuRestorePolicyTest {
     }
 
     @Test
+    public void inflightActivationWaitsForTheNodeInsteadOfFailing() {
+        assertTrue(NpuRestorePolicy.next(true, MISSING, false, false, false, true, true, true) == CHECKING);
+        assertEquals(OFF, NpuRestorePolicy.next(false, MISSING, false, false, false, true, true, true));
+        assertEquals(
+                OFF, NpuRestorePolicy.next(true, UNSUPPORTED, false, false, false, true, true, true));
+        assertEquals(
+                WAIT_DRIVER, NpuRestorePolicy.next(true, MISSING, false, false, false, true, true, false));
+    }
+
+    @Test
     public void bootRetriesOnlyTransientStatesAndStopsAfterFourChecks() {
         for (NpuRestorePolicy.Step s : NpuRestorePolicy.Step.values()) {
             assertEquals(

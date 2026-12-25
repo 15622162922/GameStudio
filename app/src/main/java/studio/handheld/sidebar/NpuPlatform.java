@@ -42,6 +42,15 @@ public interface NpuPlatform {
 
     default void releaseActivation() {}
 
+    // True while an accepted host request is still running in the background.
+    default boolean isActivating() {
+        return false;
+    }
+
+    default String activationError() {
+        return "";
+    }
+
     NpuPlatform RUNTIME = () -> State.UNKNOWN;
     NpuPlatform UNSUPPORTED = () -> State.UNSUPPORTED;
     NpuPlatform ODIN_PORTAL =
@@ -61,6 +70,31 @@ public interface NpuPlatform {
                     } catch (SecurityException restricted) {
                         return State.UNKNOWN;
                     }
+                }
+
+                @Override
+                public boolean canActivate() {
+                    return OdinCdspActivator.supported();
+                }
+
+                @Override
+                public boolean canRestoreOnBoot() {
+                    return OdinCdspActivator.supported();
+                }
+
+                @Override
+                public boolean requestActivation() {
+                    return OdinCdspActivator.start();
+                }
+
+                @Override
+                public boolean isActivating() {
+                    return OdinCdspActivator.isActivating();
+                }
+
+                @Override
+                public String activationError() {
+                    return OdinCdspActivator.lastError();
                 }
             };
 }
