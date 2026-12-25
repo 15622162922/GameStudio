@@ -16,7 +16,7 @@ class PadPickerTest {
     @Test fun diagramFocusAndSelection(){
         inst.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         ui.runOnIdle{
-            UiStore.get(ui.activity).apply{page=3;periphTab=2;showRegisteredCards=false}
+            UiStore.get(ui.activity).apply{openPage("peripherals");periphTab=2;showRegisteredCards=false}
         }
         fun node(name:String)=ui.onNodeWithTag("选择按键 "+name)
         val rows=listOf(

@@ -30,7 +30,7 @@ class ConsoleInteractionTest {
             store.dialog = null
             store.page = 0
             store.periphTab = 0
-            store.extensionTab = 0
+            store.recordingSettings = false
             store.pluginTab = 0
             store.search = ""
             store.textEditing = false
@@ -66,17 +66,18 @@ class ConsoleInteractionTest {
     fun registeredWorkspacesRenderAndNavigate() {
         val pages = ui.runOnIdle { store.runtime.consolePages.toList() }
         assertTrue(pages.map { it.key }.containsAll(
-            listOf("home", "performance", "monitor", "peripherals", "extensions", "plugins")
+            listOf("home", "performance", "monitor", "peripherals", "cooling", "plugins")
         ))
+        assertFalse(pages.any { it.key=="extensions" })
         pages.forEach { page ->
             tap("导航" + page.title)
             ui.runOnIdle { assertEquals(page.key, store.activeId) }
         }
-        tap("导航性能与散热")
+        tap("导航性能调节")
         tap("性能策略 限瓦")
-        tap("12W")
+        tap("功耗快捷档 12 W")
         ui.runOnIdle { assertEquals("12", store.text("power")) }
-        tap("性能策略 自定义")
+        tap("性能预设 自定义")
         ui.onNodeWithTag("CPU 小核簇").assertIsDisplayed()
         tap("导航外设与按键")
         ui.onNodeWithTag("RGB 色轮").assertIsDisplayed()
@@ -84,8 +85,7 @@ class ConsoleInteractionTest {
             tap(title)
             ui.runOnIdle { assertEquals(index + 1, store.periphTab) }
         }
-        tap("导航拓展功能")
-        tap("屏幕录制")
+        tap("录制设置")
         ui.onNodeWithTag("分辨率").assertIsDisplayed()
         tap("导航插件中心")
         tap("槽位绑定")
@@ -115,12 +115,11 @@ class ConsoleInteractionTest {
         tap("显示 CPU 占用")
         ui.waitUntil(3000) { 2 !in store.metrics }
         ui.runOnIdle { assertEquals("自定义",store.text("hudPreset")) }
-        tap("导航拓展功能")
-        tap("屏幕录制")
+        tap("录制设置")
         tap("分辨率 720p")
         ui.waitUntil(3000) { store.text("resolution")=="720p" }
         tap("导航总览")
-        tap("导航拓展功能")
+        tap("录制设置")
         ui.onNodeWithTag("分辨率 720p").assertIsSelected()
         ui.runOnIdle { assertFalse(store.recordBusy) }
     }
@@ -129,10 +128,14 @@ class ConsoleInteractionTest {
     fun shouldersPreserveFanAvailability() {
         key(KeyEvent.KEYCODE_BUTTON_R1)
         ui.runOnIdle { assertEquals("performance", store.activeId) }
+        key(KeyEvent.KEYCODE_BUTTON_R1)
+        ui.runOnIdle { assertEquals("cooling",store.activeId) }
         if (!store.liveReady("fan")) {
             ui.onNodeWithTag("风扇模式 曲线").assertIsNotEnabled()
             ui.onNodeWithTag("曲线点1").assertDoesNotExist()
         }
+        key(KeyEvent.KEYCODE_BUTTON_L1)
+        ui.runOnIdle { assertEquals("performance",store.activeId) }
         key(KeyEvent.KEYCODE_BUTTON_L1)
         ui.runOnIdle { assertEquals("home", store.activeId) }
     }
@@ -158,7 +161,10 @@ class ConsoleInteractionTest {
         val right = store.text("rgbRight")
         tap("导航外设与按键")
         tap("RGB控制方式 独立分区")
-        tap("RGB分区 右摇杆")
+        if (store.text("rgbMode") == "同步") {
+            ui.onNodeWithTag("RGB分区 右摇杆").assertDoesNotExist()
+            ui.onNodeWithTag("RGB分区 左摇杆").assertDoesNotExist()
+        } else tap("RGB分区 右摇杆")
         ui.onNodeWithTag("RGB 色轮").performTouchInput {
             swipe(center, center + androidx.compose.ui.geometry.Offset(center.x * .7f, 0f), 160)
         }
@@ -166,8 +172,8 @@ class ConsoleInteractionTest {
             assertEquals(left, store.text("rgbLeft"))
             if (!store.liveReady("rgb")) assertEquals(right, store.text("rgbRight"))
         }
-        tap("导航性能与散热")
-        tap("性能策略 自定义")
+        tap("导航性能调节")
+        tap("性能预设 自定义")
         tap("CPU 小核簇")
         key(KeyEvent.KEYCODE_BUTTON_B)
         ui.onNodeWithTag("CPU 小核簇 菜单").assertDoesNotExist()
@@ -210,11 +216,11 @@ class ConsoleInteractionTest {
         }
         axis(1f)
         axis(0f)
-        ui.onNodeWithTag("导航性能与散热").assertIsFocused()
+        ui.onNodeWithTag("导航性能调节").assertIsFocused()
         ui.runOnIdle { assertEquals(1, store.page) }
         axis(1f)
         axis(0f)
-        ui.onNodeWithTag("导航性能监控").assertIsFocused()
+        ui.onNodeWithTag("导航散热控制").assertIsFocused()
         ui.runOnIdle { assertEquals(2, store.page) }
         instrument.sendKeyDownUpSync(KeyEvent.KEYCODE_BUTTON_A)
         ui.waitForIdle()
@@ -247,8 +253,8 @@ class ConsoleInteractionTest {
     }
 
     private fun openCustomSettings() {
-        tap("导航性能与散热")
-        tap("性能策略 自定义")
+        tap("导航性能调节")
+        tap("性能预设 自定义")
     }
 
     @Test
@@ -289,7 +295,7 @@ class ConsoleInteractionTest {
         val pages=store.runtime.consolePages.map { it.title }
         val firstTags = mapOf(
             "home" to "首页帧率", "performance" to "性能策略", "monitor" to "HUD预设",
-            "peripherals" to "灯效 RGB", "extensions" to "插件卡片", "plugins" to "已安装"
+            "peripherals" to "灯效 RGB", "cooling" to if(store.liveReady("fan")) "风扇模式" else "连接指引", "plugins" to "已安装"
         )
         focus("导航总览")
         pages.forEachIndexed { i, name ->
@@ -347,6 +353,7 @@ class ConsoleInteractionTest {
         instrument.sendKeyDownUpSync(KeyEvent.KEYCODE_BUTTON_B)
         tap("导航性能监控")
         tap("HUD预设 标准")
+        tap("预览监控")
         val bounds =
             listOf(0, 1, 6, 10).map {
                 ui.onNodeWithTag("HUD指标$it").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
@@ -600,8 +607,8 @@ class ConsoleInteractionTest {
 
     @Test
     fun popupRestoresNonHomePageAfterTouchOpen() {
-        tap("导航性能与散热")
-        tap("性能策略 自定义")
+        tap("导航性能调节")
+        tap("性能预设 自定义")
         tap("CPU 小核簇")
         key(KeyEvent.KEYCODE_BUTTON_B)
         ui.runOnIdle { assertEquals(1, store.page) }

@@ -74,12 +74,12 @@ fun SelectControl(
                 .focusRequester(trigger)
                 .focusProperties { canFocus = allowFocus }
                 .onFocusChanged { focused = it.isFocused }
-                .clip(RoundedCornerShape(7.dp))
-                .background(Color(0xff080c12))
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0x6107182c))
                 .border(
                     if (focused) 1.5.dp else 1.dp,
                     if (focused) Cyan else Edge,
-                    RoundedCornerShape(7.dp),
+                    RoundedCornerShape(12.dp),
                 )
                 .clickable(enabled = enabled) {
                     onOpened()
@@ -158,7 +158,7 @@ fun SelectControl(
                             )
                             .heightIn(max = 330.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xff0e1520))
+                            .background(Color(0xfb12243b))
                             .border(1.dp, Color.White.copy(.15f), RoundedCornerShape(12.dp))
                             .padding(6.dp)
                             .testTag("$label 菜单")
@@ -200,7 +200,7 @@ fun SelectControl(
                                 Modifier.fillMaxWidth()
                                     .height(44.dp)
                                     .testTag("$label 选项 $option")
-                                    .clip(RoundedCornerShape(7.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         if (index == cursor) Color(0xff203747)
                                         else Color.Transparent
@@ -208,7 +208,7 @@ fun SelectControl(
                                     .border(
                                         1.dp,
                                         if (index == cursor) Cyan.copy(.6f) else Color.Transparent,
-                                        RoundedCornerShape(7.dp),
+                                        RoundedCornerShape(12.dp),
                                     )
                                     .focusProperties { canFocus = false }
                                     .clickable {
@@ -281,7 +281,8 @@ fun RgbIndicators(modifier: Modifier = Modifier, interactive: Boolean = false) {
                     s.number("rgbBrightness") / 100 *
                         (if (s.text("rgbEffect") == "呼吸") .3f + .7f * abs(sin(phase * PI)).toFloat()
                         else 1f)
-            val selected = interactive && s.text("rgbZone") == zone
+            val separate = interactive && s.text("rgbMode") != "同步"
+            val selected = separate && s.text("rgbZone") == zone
             val shape = RoundedCornerShape(10.dp)
             var focused by remember { mutableStateOf(false) }
             val m =
@@ -289,14 +290,14 @@ fun RgbIndicators(modifier: Modifier = Modifier, interactive: Boolean = false) {
                 else Modifier.width(104.dp).height(44.dp)
             Column(
                 m.clip(shape)
-                    .background(Color(0xff080e16))
+                    .background(Color(0x80081525))
                     .border(
                         if (selected || focused) 1.5.dp else 1.dp,
                         if (selected || focused) Cyan else Edge,
                         shape,
                     )
                     .then(
-                        if (interactive)
+                        if (separate)
                             Modifier.columnNode(id="RGB分区 $zone").testTag("RGB分区 $zone")
                                 .onFocusChanged { focused = it.isFocused }
                                 .clickable { s.set("rgbZone", zone) }
@@ -369,11 +370,10 @@ fun FanRotor(rpm: Int, modifier: Modifier = Modifier) {
         else 0f
     Canvas(modifier.semantics { contentDescription = "风扇转动 $rpm RPM" }) {
         val r = min(size.width, size.height) * .43f
-        drawCircle(Cyan.copy(.06f), r * 1.14f)
-        drawCircle(Muted.copy(.45f), r, style = Stroke(1.dp.toPx()))
+
         rotate(angle) {
-            repeat(7) { n ->
-                rotate(n * 360f / 7) {
+            repeat(5) { n ->
+                rotate(n * 360f / 5) {
                     val blade =
                         Path().apply {
                             moveTo(center.x + r * .15f, center.y)
@@ -395,11 +395,11 @@ fun FanRotor(rpm: Int, modifier: Modifier = Modifier) {
                             )
                             close()
                         }
-                    drawPath(blade, Brush.linearGradient(listOf(Cyan.copy(.9f), Color(0xff2c5366))))
+                    drawPath(blade, Ink.copy(.86f), style=Stroke(1.6.dp.toPx()))
                 }
             }
         }
-        drawCircle(Color(0xff101923), r * .23f)
+        drawCircle(Color(0xff122237), r * .18f)
         drawCircle(Cyan, r * .12f)
     }
 }

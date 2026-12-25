@@ -21,7 +21,7 @@ class Stage2C2VisualTest {
  @After fun close(){ui.runOnIdle{SidebarService.instance?.let{if(it.isPanelVisible)it.toggleConsole()}}}
  @Test fun workspacesAndNativeSidebar(){
   ui.runOnIdle{PackageRuntime.get(ui.activity).restoreSidebar();FrameSession.stop(ui.activity);UpscaleSession.stop(ui.activity)}
-  for(page in UiStore.get(ui.activity).pageIds.indices){ui.runOnIdle{val s=UiStore.get(ui.activity);s.page=page;s.extensionTab=0;s.periphTab=0;s.pluginTab=0};ui.waitForIdle();shot("console-$page")}
+  for(page in UiStore.get(ui.activity).pageIds.indices){ui.runOnIdle{val s=UiStore.get(ui.activity);s.page=page;s.recordingSettings=false;s.periphTab=0;s.pluginTab=0};ui.waitForIdle();shot("console-$page")}
   ui.runOnIdle{UiStore.get(ui.activity).goTo(4)};ui.waitForIdle()
   ui.onNodeWithTag("超分辨率 关闭").performClick()
   // Directional chain through newly enabled controls remains inside the left panel.

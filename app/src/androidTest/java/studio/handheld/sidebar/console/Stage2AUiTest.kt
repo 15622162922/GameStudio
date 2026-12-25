@@ -18,10 +18,12 @@ class Stage2AUiTest {
         ui.runOnIdle{store.dialog=null;store.showRegisteredCards=false;store.textEditing=false;store.search="";store.pluginTab=0;listOf("community.quick","community.launcher","community.media").forEach{store.runtime.setEnabled(it,true)}}
     }
     @Test fun registeredCardsAndPluginCenterKeepGamepadEntry() {
-        ui.onNodeWithTag("导航拓展功能").performClick()
-        ui.onNodeWithTag("导航拓展功能").performKeyInput{pressKey(androidx.compose.ui.input.key.Key.DirectionRight)}
+        ui.onNodeWithTag("导航插件中心").performClick()
+        ui.onNodeWithTag("导航插件中心").performKeyInput{pressKey(androidx.compose.ui.input.key.Key.DirectionRight)}
         ui.waitForIdle()
+        ui.onNode(hasTestTag("设置") and hasAnyAncestor(hasTestTag("列:插件community.quick"))).performClick()
         ui.onNodeWithText("一键预设").assertIsDisplayed()
+        ui.onNodeWithTag("返回列表").performClick()
         ui.onNodeWithTag("导航外设与按键").performClick()
         ui.onNodeWithTag("插件卡片").performClick()
         ui.onNodeWithText("显示快捷").assertIsDisplayed()
@@ -42,7 +44,7 @@ class Stage2AUiTest {
         ui.onNodeWithTag("导航插件中心").assertIsFocused()
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_UP)
         ui.waitForIdle()
-        ui.runOnIdle { assertEquals("extensions",store.activeId) }
+        ui.runOnIdle { assertEquals(store.pageIds[store.pageIds.lastIndex-1],store.activeId) }
     }
     @Test fun repeatedUpStopsAtHomeButFreshUpEntersScope() {
         ui.onNodeWithTag("导航总览").performClick()
@@ -52,7 +54,7 @@ class Stage2AUiTest {
         ui.onNodeWithTag("导航总览").assertIsFocused()
         instrument.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
         ui.waitForIdle()
-        ui.onNodeWithTag("导航性能与散热").assertIsFocused()
+        ui.onNodeWithTag("导航性能调节").assertIsFocused()
         instrument.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_UP)
         ui.waitForIdle()
         ui.onNodeWithTag("导航总览").assertIsFocused()

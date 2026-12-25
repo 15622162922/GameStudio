@@ -8,18 +8,6 @@ import java.security.PublicKey
 import java.security.Signature
 import java.util.Base64
 
-internal enum class Channel(val id: String, val title: String) {
-    PRIVATE("private", "私有"), PUBLIC("public", "公开");
-
-    fun authorization(token: String?): String? = when (this) {
-        PRIVATE -> {
-            if (token.isNullOrBlank()) throw UpdateProblem("请先设置私有仓库的只读令牌")
-            "Bearer $token"
-        }
-        PUBLIC -> null
-    }
-}
-
 internal class UpdateProblem(val reason: String) : Exception(reason)
 
 internal fun ensureUpdate(condition: Boolean, reason: String = "更新清单不匹配") {
@@ -27,6 +15,7 @@ internal fun ensureUpdate(condition: Boolean, reason: String = "更新清单不�
 }
 
 internal object UpdatePolicy {
+    const val CHANNEL = "public"
     const val REPO_ID = 1502912675L
     const val MAX_APK = 256L * 1024 * 1024
     const val MAX_MANIFEST = 64 * 1024
@@ -34,8 +23,8 @@ internal object UpdatePolicy {
     const val MANIFEST = "update.json"
     private const val DAY = 86_400_000L
 
-    fun due(enabled: Boolean, authorized: Boolean, now: Long, last: Long): Boolean =
-        enabled && authorized && (last <= 0L || now < last || now - last >= DAY)
+    fun due(enabled: Boolean, now: Long, last: Long): Boolean =
+        enabled && (last <= 0L || now < last || now - last >= DAY)
 
     fun showBadge(code: Long, installed: Long, skipped: Long) = code > installed && code != skipped
 

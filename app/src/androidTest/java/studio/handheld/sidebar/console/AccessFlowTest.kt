@@ -22,7 +22,7 @@ class AccessFlowTest {
     @Test fun genericEmulatorShowsRealDeviceAndFanState() {
         Assume.assumeTrue(android.os.Build.HARDWARE in setOf("ranchu", "goldfish"))
         ui.onNodeWithText(android.os.Build.MODEL.trim()).assertIsDisplayed()
-        ui.onNodeWithText("Android ${android.os.Build.VERSION.RELEASE} · ", substring=true).assertIsDisplayed()
+        ui.onNodeWithText("Android ${android.os.Build.VERSION.RELEASE}").assertIsDisplayed()
         ui.onNodeWithText("风扇控制不可用").assertIsDisplayed()
     }
 

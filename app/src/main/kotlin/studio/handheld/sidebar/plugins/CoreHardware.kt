@@ -355,6 +355,7 @@ class CoreHardware(private val r:PackageRuntime) {
         val next=JSONObject(hudConfig.toString());args.keys().forEach{if(it!="transient")next.put(it,args.get(it))}
         if(args.has("preset")&&!args.has("metrics")){val preset=args.getString("preset");val selected=when(preset){"极简"->listOf(0);"标准"->listOf(0,1,6,10);"详细"->(0 until HUD_METRICS).toList();else->null};if(selected!=null)next.put("metrics",JSONArray(selected))}
         require(next.getString("preset") in listOf("关闭","极简","标准","详细","自定义"));require(next.getString("position") in hudPositions);require(next.getString("layout") in listOf("横向条","纵向块"));require(next.getString("scale") in listOf("小","标准","大"));require(next.getInt("opacity") in 0..100)
+        require(next.optString("color","彩色") in listOf("单色","彩色"))
         val metrics=next.getJSONArray("metrics");require(metrics.length()<=HUD_METRICS);for(i in 0 until metrics.length())require(metrics.getInt(i) in 0 until HUD_METRICS)
         hudConfig=next;renderHud();publishHud()
     }
@@ -557,6 +558,6 @@ class CoreHardware(private val r:PackageRuntime) {
         fun defaultFan()=obj("mode" to "原厂","manualPercent" to 35,"points" to JSONArray(listOf(30,35,40,45,50)),"active" to false,"min" to 30,"max" to 50)
         const val HUD_METRICS=14
         val hudPositions=listOf("左上","顶部","右上","左下","底部","右下")
-        fun defaultHud()=obj("preset" to "关闭","position" to "右下","layout" to "横向条","opacity" to 75,"scale" to "标准","metrics" to JSONArray(listOf(0,1,6,10)))
+        fun defaultHud()=obj("color" to "彩色","preset" to "关闭","position" to "右下","layout" to "横向条","opacity" to 75,"scale" to "标准","metrics" to JSONArray(listOf(0,1,6,10)))
     }
 }

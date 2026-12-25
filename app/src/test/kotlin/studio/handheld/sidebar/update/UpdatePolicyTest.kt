@@ -9,21 +9,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class UpdatePolicyTest {
-    @Test fun publicIsAlwaysAnonymousAndPrivateRequiresAuthorization() {
-        assertNull(Channel.PUBLIC.authorization("should-not-be-sent"))
-        assertNull(Channel.PUBLIC.authorization(null))
-        assertThrows(UpdateProblem::class.java) { Channel.PRIVATE.authorization("") }
-        assertEquals("Bearer sample", Channel.PRIVATE.authorization("sample"))
+    @Test fun releaseContractMatchesPublicAssets() {
+        assertEquals("public", UpdatePolicy.CHANNEL)
+        assertEquals("GameStudio.apk", UpdatePolicy.APK)
+        assertEquals("update.json", UpdatePolicy.MANIFEST)
     }
 
     @Test fun automaticChecksAreOptOutThrottledAndClockSafe() {
         val day = 86_400_000L
-        assertTrue(UpdatePolicy.due(true, true, day, 0))
-        assertTrue(UpdatePolicy.due(true, true, day * 2, day))
-        assertFalse(UpdatePolicy.due(true, true, day * 2 - 1, day))
-        assertFalse(UpdatePolicy.due(false, true, day * 2, day))
-        assertFalse(UpdatePolicy.due(true, false, day * 2, day))
-        assertTrue(UpdatePolicy.due(true, true, 1, day))
+        assertTrue(UpdatePolicy.due(true, day, 0))
+        assertTrue(UpdatePolicy.due(true, day * 2, day))
+        assertFalse(UpdatePolicy.due(true, day * 2 - 1, day))
+        assertFalse(UpdatePolicy.due(false, day * 2, day))
+        assertTrue(UpdatePolicy.due(true, 1, day))
     }
 
     @Test fun skippedAndOlderVersionsDoNotAdvertiseUpdates() {

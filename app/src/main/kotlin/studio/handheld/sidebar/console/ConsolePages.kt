@@ -1,6 +1,6 @@
 package studio.handheld.sidebar.console
 
-import studio.handheld.sidebar.plugins.CoreHardware
+import studio.handheld.sidebar.plugins.*
 import android.view.KeyEvent as AK
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -20,68 +20,76 @@ import androidx.compose.ui.unit.*
 import kotlin.math.*
 
 @Composable
-fun HomePage(openSidebar: () -> Unit) {
-    val s = LocalStore.current
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val cw = (maxWidth - 42.dp) / 4
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.height(196.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GlassPanel(modifier = Modifier.width(cw * 2 + 14.dp).fillMaxHeight()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextLine(s.deviceName, if (s.deviceName.length > 18) 18 else 26,
-                            modifier = Modifier.weight(1f).padding(end = 8.dp), bold = true)
-                        Badge("性能模式未开放")
-                    }
-                    TextLine(
-                        s.androidVersion + " · " +
-                            if (s.serviceReady) "服务就绪"
-                            else "服务待连接",
-                        13,
-                        Muted,
-                    )
-                    Spacer(Modifier.weight(1f))
-                    RgbIndicators(Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(14.dp))
-                    Segments(
-                        "性能预设",
-                        listOf("省电", "均衡", "性能"),
-                        s.text("preset"),
-                        s::preset,
-                        enabled = s.liveReady("performance"),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                GlassPanel("电量与功耗", "battery", Modifier.width(cw).fillMaxHeight()) {
-                    Spacer(Modifier.height(17.dp))
-                    BigNumber(
-                        if (s.battery >= 0) s.battery.toString() else "—",
-                        "%",
-                    )
-                    Spacer(Modifier.weight(1f))
-                    val power=s.objectValue("batteryDetails").optDouble("batteryPowerW",Double.NaN)
-                    TextLine(if(power.isFinite())"%+.1f W · 电池".format(java.util.Locale.ROOT,power)else"— W · 电池", 17, Muted)
-                    Spacer(Modifier.height(17.dp))
-                    Meter(s.battery.coerceAtLeast(0) / 100f)
-                }
-                GlassPanel("温控与散热", "fan", Modifier.width(cw).fillMaxHeight()) {
-                    Spacer(Modifier.height(17.dp))
-                    BigNumber(s.snapshot.temperature, "°C")
-                    Spacer(Modifier.weight(1f))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextLine(s.snapshot.rpm + " RPM", 17, Muted)
-                        Spacer(Modifier.weight(1f))
-                        Badge(if (s.snapshot.bridge) "已连接" else "未连接")
-                    }
-                    Spacer(Modifier.height(17.dp))
-                    Meter((s.snapshot.temperature.toFloatOrNull() ?: 0f) / 80)
-                }
+private fun QuickSlot(width:Dp) {
+    val s=LocalStore.current
+    val pin=s.pinnedCard
+    val owner=pin?.substringBefore("/")
+    val control=owner?.takeIf{s.runtime.get(it)?.enabled==true}?.let{ id->
+        s.runtime.controls(id).firstOrNull{it.optString("controlId")==pin.substringAfter("/")}
+    }
+    if(owner!=null && control!=null){
+        GlassPanel(s.runtime.get(owner)!!.name,"pin",Modifier.width(width).fillMaxHeight()){
+            Spacer(Modifier.weight(1f))
+            RegisteredControl(s.runtime,owner,control)
+            Spacer(Modifier.weight(1f))
+        }
+    } else GlassPanel("媒体音量","sound",Modifier.width(width).fillMaxHeight()){
+        BigNumber(s.text("volume"),"%",36)
+        Spacer(Modifier.weight(1f))
+        RangeControl("首页音量",s.number("volume"),{s.set("volume",it.toInt())},enabled=s.liveReady("volume"),showValue=false)
+    }
+}
+
+@Composable
+internal fun QuickChoices(){
+    val s=LocalStore.current
+    fun choose(id:String?) { s.pinCard(id);s.dialog=null }
+    TextLine("选择总览第四个快捷项",15,Muted)
+    Spacer(Modifier.height(12.dp))
+    CButton("媒体音量", Modifier.fillMaxWidth().height(44.dp),selected=s.pinnedCard==null){choose(null)}
+    s.runtime.packages.filter{it.enabled}.forEach { p ->
+        val controls=s.runtime.controls(p.id).filter{it.has("controlId") && it.optString("label").isNotBlank()}
+        if(controls.isNotEmpty()){
+            TextLine(p.name,16,Muted,Modifier.padding(top=12.dp,bottom=5.dp))
+            controls.forEach{c->
+                val id=p.id+"/"+c.getString("controlId")
+                CButton(c.getString("label"),Modifier.fillMaxWidth().height(43.dp),selected=s.pinnedCard==id,tag="固定$id"){choose(id)}
             }
-            Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextLine("常用控制", 13, Muted)
+        }
+    }
+}
+
+@Composable
+fun HomePage(openSidebar:()->Unit) {
+    val s=LocalStore.current
+    BoxWithConstraints(Modifier.fillMaxSize()){
+        val cw=(maxWidth-42.dp)/4
+        Column(Modifier.fillMaxSize().padding(bottom=16.dp)){
+            Spacer(Modifier.weight(1.1f))
+            Row(verticalAlignment=Alignment.CenterVertically){
+                Glyph("input",size=23)
+                TextLine(s.androidVersion,17,Ink,Modifier.padding(start=9.dp))
+            }
+            TextLine(s.deviceName,if(s.deviceName.length>21)39 else 57,bold=true)
+            Spacer(Modifier.height(13.dp))
+            Row(verticalAlignment=Alignment.CenterVertically){
+                Segments("性能预设",listOf("省电","均衡","性能"),s.text("preset"),s::preset,Modifier.width(355.dp),enabled=s.liveReady("performance"))
+                if(!s.liveReady("performance"))TextLine("原厂预设不可用",13,Muted,Modifier.padding(start=13.dp))
+            }
+            Spacer(Modifier.height(17.dp))
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                Glyph("power",size=22);TextLine(s.powerLabel(),21,bold=true)
+                TextLine("  |  ",16,Dim)
+                Glyph("temp",size=22);TextLine(s.snapshot.temperature+"°C",21,bold=true)
+            }
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.height(57.dp),verticalAlignment=Alignment.CenterVertically){
+                TextLine("常用控制",21,bold=true)
                 Spacer(Modifier.weight(1f))
-                CButton("管理", icon = "right") { s.goTo(6) }
+                CButton("呼出侧栏",icon="sidebar",onClick=openSidebar)
+                CButton("管理",icon="right"){s.dialog="quick"}
             }
-            Row(Modifier.height(210.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.height(211.dp),horizontalArrangement=Arrangement.spacedBy(14.dp)){
                 GlassPanel("帧率上限", "performance", Modifier.width(cw).fillMaxHeight()) {
                     BigNumber(s.text("fps"), "FPS", 36)
                     Spacer(Modifier.weight(1f))
@@ -146,210 +154,127 @@ fun HomePage(openSidebar: () -> Unit) {
                         showValue = false,
                     )
                 }
-                GlassPanel(
-                    "UU 加速",
-                    "plugins",
-                    Modifier.width(cw).fillMaxHeight(),
-                    aside = { Badge("示例") },
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextLine(if (s.on("uu")) "${nodeLatency(s.text("node"))} ms" else "未加速", 24)
-                        Spacer(Modifier.weight(1f))
-                        SwitchControl(
-                            "首页 UU 加速",
-                            s.on("uu"),
-                            { s.set("uu", it) },
-                            s.enabled["uu"] != false,
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
-                    TextLine(s.text("node"), 12, Muted)
-                }
+                QuickSlot(cw)
             }
+        }
+    }
+}
+
+private fun UiStore.powerLabel():String {
+    val power=objectValue("batteryDetails").optDouble("batteryPowerW",Double.NaN)
+    return if(power.isFinite())"%.1f W".format(java.util.Locale.ROOT,abs(power)) else "— W"
+}
+
+@Composable
+private fun Readout(number:String,unit:String){
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        TextLine(number,if(number.length>5)64 else 86, Ink, bold=true, mono=true)
+        if(unit.isNotBlank())TextLine(unit,23,Muted,Modifier.padding(start=11.dp,top=39.dp),bold=true)
+    }
+}
+
+@Composable
+fun PerformancePage() {
+    val s=LocalStore.current
+    if(s.enabled["performance"]==false){ EmptyPlugin("性能控制");return }
+    val power=s.text("strategy")=="限瓦"
+    val fps=s.text("fps")
+    val cap=if(fps=="0")"不限" else fps
+    val frames=listOf("30","60","120","不限")
+    val frequencies=listOf(
+        Triple("CPU 小核簇","cpu0",listOf("自动","1.2 GHz","1.8 GHz","2.4 GHz")),
+        Triple("CPU 大核簇","cpu6",listOf("自动","1.8 GHz","2.4 GHz","3.3 GHz")),
+        Triple("GPU 频率","gpu",listOf("自动","400 MHz","700 MHz","900 MHz")))
+    Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(32.dp),verticalAlignment=Alignment.CenterVertically) {
+        GlassPanel(modifier=Modifier.weight(.91f).fillMaxHeight().padding(bottom=16.dp),navigationId="性能策略",plain=true) {
+            Spacer(Modifier.weight(1f))
+            Segments("性能策略",listOf("限帧","限瓦"),if(power)"限瓦" else "限帧",{s.set("strategy",it)},Modifier.width(188.dp).contentEntry())
+            Readout(if(power)s.text("power") else cap,if(power)"W" else if(cap=="不限")"" else "FPS")
+            TextLine(if(power)"功耗上限  ·  5 – 25 W  ·  预览" else cap.toIntOrNull()?.takeIf{it>0}?.let{"目标帧间隔    %.2f ms".format(java.util.Locale.ROOT,1000f/it)}?:"帧率上限已解除",16,Muted)
+            Spacer(Modifier.height(20.dp))
+            if(power)Segments("功耗快捷档",listOf("8 W","12 W","15 W","20 W"),s.text("power")+" W",
+                {s.set("power",it.substringBefore(" ").toInt());s.set("customTuning",true)},Modifier.fillMaxWidth())
+            else Choice("fps",frames,Modifier.fillMaxWidth(),"目标帧率")
+            Spacer(Modifier.height(12.dp))
+            TextLine(if(!s.independent)"全局配置  ·  进入游戏时应用帧率上限" else "当前应用  ·  实测 ${s.metricValues[0]}",13,Muted)
+            Spacer(Modifier.height(17.dp))
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Glyph("temp",size=19)
+                TextLine(s.snapshot.temperature+"°C",14)
+                CButton(s.snapshot.rpm+" RPM",icon="fan",tag="前往散热控制"){s.openPage("cooling")}
+                Glyph("power",size=18)
+                TextLine(s.powerLabel(),14)
+            }
+        }
+        GlassPanel("性能预设","settings",Modifier.weight(1.08f).height(499.dp),aside={Badge("频率与功耗预览")}) {
+            val manual=s.on("customTuning") || s.text("strategy")=="自定义"
+            val supported=s.liveReady("performance")
+            Segments("性能预设",listOf("省电","均衡","性能","自定义"),if(manual)"自定义" else if(supported)s.text("preset") else "",{
+                if(it=="自定义")s.set("customTuning",true)
+                else if(supported)s.preset(it)
+                else {android.widget.Toast.makeText(s.runtime.context,"此设备未开放性能模式",android.widget.Toast.LENGTH_SHORT).show()}
+            },Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            if(!supported)TextLine("原厂预设不可用，可预览自定义参数",13,Muted)
+            if(power)ControlRow("帧率上限",height=55){Choice("fps",frames,Modifier.weight(1f),"帧率上限")}
             Spacer(Modifier.height(15.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Glyph("sidebar", size = 18)
-                Spacer(Modifier.width(9.dp))
-                TextLine("${s.text("sidebarSlot")}  ·  ${s.text("hudPreset")} HUD", 12, Muted)
-                Spacer(Modifier.weight(1f))
-                CButton("呼出侧栏", icon = "right", onClick = openSidebar)
+            TextLine("功耗上限",17)
+            RangeControl("功耗上限 · 预览",s.number("power"),{s.set("power",it.toInt());s.set("customTuning",true)},Modifier.fillMaxWidth(),5f,25f,1f,"W")
+            Spacer(Modifier.height(10.dp))
+            frequencies.forEach { (name,key,options) ->
+                HorizontalDivider(color=Edge)
+                Row(Modifier.weight(1f).fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                    Glyph(if(key=="gpu")"screen" else "cpu",size=21)
+                    TextLine(name,17,Ink,Modifier.weight(1f).padding(start=10.dp))
+                    SelectControl(name,options,s.text(key),{s.set(key,it);s.set("customTuning",true)},Modifier.width(161.dp))
+                }
             }
         }
     }
 }
 
 @Composable
-fun PerformancePage() {
-    val s = LocalStore.current
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        GlassPanel("性能策略", "performance", Modifier.weight(1f).fillMaxHeight()) {
-            if (s.enabled["performance"] == false) EmptyPlugin("性能控制")
-            else {
-                Choice(
-                    "strategy",
-                    listOf("限帧", "限瓦", "自定义"),
-                    Modifier.fillMaxWidth().contentEntry(),
-                    "性能策略",
-                )
-                Spacer(Modifier.height(20.dp))
-                when (s.text("strategy")) {
-                    "限帧" -> {
-                        TextLine("配置上限 · 非实测帧率", 14, Muted)
-                        Spacer(Modifier.height(18.dp))
-                        BigNumber(s.text("fps"), "FPS", 66)
-                        Spacer(Modifier.height(22.dp))
-                        Choice(
-                            "fps",
-                            listOf("30", "60", "120", "不限"),
-                            Modifier.fillMaxWidth(),
-                            "目标帧率",
-                        )
-                        Spacer(Modifier.height(32.dp))
-                        TextLine("性能模式 · 原厂接口未开放", 13, Muted)
-                        Spacer(Modifier.height(12.dp))
-                        Segments(
-                            "性能预设",
-                            listOf("省电", "均衡", "性能"),
-                            s.text("preset"),
-                            s::preset,
-                        enabled = s.liveReady("performance"),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.weight(1f))
-                        TextLine(if(!s.independent)"全局默认 ${s.text("fps")}${if(s.text("fps")=="不限")""else" FPS"} · 进入游戏自动应用"else if(s.objectValue("fps").optString("status")=="configurationReadback")"配置已回读 · 实测 ${s.metricValues[0]}"else s.objectValue("fps").optString("error","等待配置下发"),12,Muted)
-                    }
-                    "限瓦" -> {
-                        TextLine("功耗上限 · 预览", 14, Muted)
-                        Spacer(Modifier.height(16.dp))
-                        BigNumber(s.text("power"), "W", 66)
-                        RangeControl(
-                            "功耗上限 · 预览",
-                            s.number("power"),
-                            { s.set("power", it.toInt()) },
-                            Modifier.fillMaxWidth(),
-                            5f,
-                            25f,
-                            1f,
-                            "W",
-                        )
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            listOf(8, 12, 15, 20).forEach { n ->
-                                CButton(
-                                    "${n}W",
-                                    Modifier.weight(1f),
-                                    s.number("power").toInt() == n,
-                                ) {
-                                    s.set("power", n)
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(32.dp))
-                        TextLine("帧率上限", 13, Muted)
-                        Spacer(Modifier.height(12.dp))
-                        Choice(
-                            "fps",
-                            listOf("30", "60", "120", "不限"),
-                            Modifier.fillMaxWidth(),
-                            "帧率上限",
-                        )
-                    }
-                    else -> {
-                        ControlRow("帧率上限", height = 65) {
-                            Choice(
-                                "fps",
-                                listOf("30", "60", "120", "不限"),
-                                Modifier.weight(1f),
-                                "帧率上限",
-                            )
-                        }
-                        RangeRow("功耗 · 预览", "power", 5f, 25f, 1f, "W", height = 65)
-                        ControlRow("CPU 小核 · 预览", height = 65) {
-                            SelectSetting(
-                                "CPU 小核簇",
-                                "cpu0",
-                                listOf("自动", "1.2 GHz", "1.8 GHz", "2.4 GHz"),
-                                Modifier.weight(1f),
-                            )
-                        }
-                        ControlRow("CPU 大核 · 预览", height = 65) {
-                            SelectSetting(
-                                "CPU 大核簇",
-                                "cpu6",
-                                listOf("自动", "1.8 GHz", "2.4 GHz", "3.3 GHz"),
-                                Modifier.weight(1f),
-                            )
-                        }
-                        ControlRow("GPU 频率 · 预览", height = 65) {
-                            SelectSetting(
-                                "GPU 频率",
-                                "gpu",
-                                listOf("自动", "400 MHz", "700 MHz", "900 MHz"),
-                                Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
+fun CoolingPage(){
+    val s=LocalStore.current
+    if(s.enabled["fan"]==false){EmptyPlugin("风扇控制");return}
+    val mode=s.text("fan")
+    val ready=s.liveReady("fan")
+    Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(32.dp),verticalAlignment=Alignment.CenterVertically){
+        GlassPanel(modifier=Modifier.weight(.91f).fillMaxHeight().padding(bottom=22.dp),plain=true,navigationId="风扇读数"){
+            Spacer(Modifier.weight(1f))
+            Row(verticalAlignment=Alignment.CenterVertically){
+                FanRotor(fanPreviewRpm(s),Modifier.size(32.dp));Spacer(Modifier.width(9.dp))
+                TextLine("风扇转速",19)
+            }
+            Readout(s.snapshot.rpm,"RPM")
+            TextLine("芯片温度    "+s.snapshot.temperature+"°C",18,Muted)
+            Spacer(Modifier.height(32.dp))
+            Row(verticalAlignment=Alignment.CenterVertically){
+                CButton(s.text("fps")+" FPS",icon="performance",tag="前往性能调节"){s.openPage("performance")}
+                Glyph("power",size=18);TextLine(s.powerLabel(),15)
             }
         }
-        GlassPanel("散热与风扇", "fan", Modifier.weight(1f).fillMaxHeight(), aside = { Badge(if(s.liveReady("fan")) "可调 · 30–50%" else "不可用") }) {
-            if (s.enabled["fan"] == false) EmptyPlugin("风扇控制")
-            else {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                ) {
-                    FanRotor(fanPreviewRpm(s), Modifier.size(62.dp))
-                    Column(Modifier.weight(1f)) {
-                        BigNumber(s.snapshot.rpm, "RPM", 34)
-                        TextLine("芯片 ${s.snapshot.temperature}°C", 13, Muted)
-                    }
-                    if (!s.snapshot.bridge) CButton("连接指引"){s.dialog="channel"}
+        GlassPanel("风扇模式","settings",Modifier.weight(1.08f).height(500.dp),aside={if(!ready)CButton("连接指引",Modifier.contentEntry()){s.dialog="channel"}}){
+            Choice("fan",listOf("原厂","手动","曲线"),if(ready)Modifier.fillMaxWidth().contentEntry() else Modifier.fillMaxWidth(),"风扇模式",ready)
+            Spacer(Modifier.height(24.dp))
+            when(mode){
+                "曲线" -> CurveEditor()
+                "手动" -> {
+                    Spacer(Modifier.weight(1f))
+                    TextLine("目标转速",17,Muted)
+                    BigNumber(s.text("fanSpeed"),"%",54)
+                    RangeControl("手动风扇",s.number("fanSpeed"),{s.set("fanSpeed",it.toInt())},Modifier.fillMaxWidth(),30f,50f,5f,enabled=ready,showValue=false)
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextLine("30%",14,Muted);TextLine("50%",14,Muted)}
+                    Spacer(Modifier.weight(1f))
                 }
-                Spacer(Modifier.height(12.dp))
-                Choice("fan", listOf("原厂", "手动", "曲线"), Modifier.fillMaxWidth(), "风扇模式",s.liveReady("fan"))
-                Spacer(Modifier.height(14.dp))
-                when (s.text("fan")) {
-                    "原厂" -> {
-                        Column(
-                            Modifier.weight(1f).fillMaxWidth(),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.Start,
-                        ) {
-                            FanRotor(fanPreviewRpm(s), Modifier.size(90.dp))
-                            Spacer(Modifier.height(17.dp))
-                            TextLine("原厂控制", 23)
-                            Spacer(Modifier.height(20.dp))
-                            TextLine("芯片温度 ${s.snapshot.temperature}°C", 13, Muted)
-                        }
-                        Meter((s.snapshot.temperature.toFloatOrNull() ?: 0f) / 80)
+                else -> {
+                    Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                        FanRotor(fanPreviewRpm(s),Modifier.size(98.dp))
+                        Spacer(Modifier.height(14.dp))
+                        TextLine(if(ready)"原厂自动温控" else "风扇控制不可用",22,bold=true)
                         Spacer(Modifier.height(10.dp))
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            TextLine("30°", 11, Dim)
-                            TextLine("80°", 11, Dim)
-                        }
+                        TextLine(if(ready)"由系统根据芯片温度自动调节转速" else "请检查硬件辅助通道",16,Muted)
                     }
-                    "手动" -> {
-                        Spacer(Modifier.height(35.dp))
-                        BigNumber(s.text("fanSpeed"), "%", 64)
-                        Spacer(Modifier.height(28.dp))
-                        RangeControl(
-                            "手动风扇",
-                            s.number("fanSpeed"),
-                            { s.set("fanSpeed", it.toInt()) },
-                            Modifier.fillMaxWidth(),
-                            30f,
-                            50f,
-                            5f,
-                        )
-                    }
-                    else -> CurveEditor()
                 }
             }
         }
@@ -385,7 +310,7 @@ fun CurveEditor(onDone: (() -> Unit)? = null) {
             else v
         }
     }
-    Canvas(Modifier.fillMaxWidth().height(116.dp).testTag("五点风扇曲线")) {
+    Canvas(Modifier.fillMaxWidth().height(if(onDone==null)155.dp else 116.dp).testTag("五点风扇曲线")) {
         val left = 15.dp.toPx()
         val width = size.width - 2 * left
         fun point(i: Int) =
@@ -400,6 +325,13 @@ fun CurveEditor(onDone: (() -> Unit)? = null) {
                 Offset(size.width - left, size.height * it / 2),
             )
         }
+        val area=Path().apply{
+            moveTo(left,size.height)
+            draft.indices.forEach{lineTo(point(it).x,point(it).y)}
+            lineTo(size.width-left,size.height);close()
+        }
+        drawPath(area,Brush.verticalGradient(listOf(Cyan.copy(.25f),Color.Transparent)))
+        drawLine(Cyan.copy(.35f),point(index),Offset(point(index).x,size.height))
         for (i in 0..3) drawLine(Cyan, point(i), point(i + 1), 2.dp.toPx())
         draft.forEachIndexed { i, _ ->
             if (i == index) drawCircle(Cyan.copy(.14f), 12.dp.toPx(), point(i))
@@ -546,8 +478,8 @@ fun HudPreview(modifier: Modifier = Modifier) {
             val f =
                 when (s.text("hudScale")) {
                     "小" -> 12
-                    "大" -> 16
-                    else -> 15
+                    "大" -> 24
+                    else -> 16
                 }
             val box =
                 Modifier.align(alignment)
@@ -572,7 +504,11 @@ fun HudPreview(modifier: Modifier = Modifier) {
                                         f,
                                         Muted,
                                     )
-                                    TextLine(s.metricValues[i], f, Cyan)
+                                    Row {
+                                val short=when(i){0->"FPS";1->"帧时";6->"芯片 T";else->metricNames[i].substringBefore(" ")}
+                                TextLine("$short ",f,Color.White,exactSize=true)
+                                TextLine(s.metricValues[i], f, metricTint(i,s),exactSize=true)
+                            }
                                 }
                                 if (i == 1) FrameTimeTrace(Modifier.width(205.dp).height(15.dp))
                             }
@@ -587,7 +523,7 @@ fun HudPreview(modifier: Modifier = Modifier) {
                 ) {
                     s.metrics.sorted().forEach { i ->
                         Column(Modifier.testTag("HUD指标$i")) {
-                            TextLine(s.metricValues[i], f, Cyan)
+                            TextLine(s.metricValues[i], f, metricTint(i,s),exactSize=true)
                             if (i == 1) FrameTimeTrace(Modifier.width(65.dp).height(12.dp))
                         }
                     }
@@ -610,93 +546,73 @@ fun HudPreview(modifier: Modifier = Modifier) {
 
 @Composable
 fun MonitoringPage() {
-    val s = LocalStore.current
-    if (s.enabled["hud"] == false) {
-        EmptyPlugin("性能监控")
-        return
-    }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        GlassPanel(
-            "实时 HUD",
-            "monitor",
-            Modifier.weight(1.22f).fillMaxHeight(),
-            aside = { Badge(if(s.objectValue("hud").optBoolean("running"))"已显示"else"已关闭") },
-        ) {
-            Segments(
-                "HUD预设",
-                listOf("关闭", "极简", "标准", "详细", "自定义"),
-                s.text("hudPreset"),
-                s::hudPreset,
-                Modifier.fillMaxWidth().contentEntry(),
-            )
+    val s=LocalStore.current
+    if (s.enabled["hud"] == false) {EmptyPlugin("性能监控");return}
+    val current=s.text("hudPosition")
+    val metrics=s.metrics
+    val values=s.metricValues
+    Row(Modifier.fillMaxSize().padding(vertical=14.dp),horizontalArrangement=Arrangement.spacedBy(20.dp)){
+        GlassPanel("悬浮显示","monitor",Modifier.weight(1f).fillMaxHeight(),plain=true,
+            aside={CButton("查看效果",icon="screen",tag="预览监控"){s.dialog="hudPreview"}}){
+            Segments("HUD预设",listOf("关闭","极简","标准","详细","自定义"),s.text("hudPreset"),s::hudPreset,
+                Modifier.fillMaxWidth().contentEntry())
             Spacer(Modifier.height(14.dp))
-            HudPreview(Modifier.fillMaxWidth().weight(1f))
-            Spacer(Modifier.height(10.dp))
-            ControlRow("位置", height = 40) {
-                Choice("hudPosition", CoreHardware.hudPositions, Modifier.weight(1f), "HUD位置")
-            }
-            ControlRow("排布", height = 40) {
-                Choice("hudLayout", listOf("横向条", "纵向块"), Modifier.weight(1f), "HUD排布")
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RangeControl(
-                    "HUD透明度",
-                    s.number("hudOpacity"),
-                    { s.set("hudOpacity", it.toInt()) },
-                    Modifier.weight(1f),
-                    0f,
-                    100f,
-                )
-                Choice("hudScale", listOf("小", "标准", "大"), Modifier.width(180.dp), "HUD缩放")
-            }
-        }
-        GlassPanel(
-            "显示指标",
-            "settings",
-            Modifier.weight(1f).fillMaxHeight(),
-            aside = { Badge("${s.metrics.size} / ${s.metricIndices.size}") },
-        ) {
-            for (pair in s.metricIndices.chunked(2)) {
-                Row(
-                    Modifier.fillMaxWidth().height(49.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    for (i in pair) {
-                        Row(
-                            Modifier.weight(1f).fillMaxHeight(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            TextLine(
-                                metricNames[i]
-                                    .replace("游戏帧率 FPS", "帧率 FPS")
-                                    .replace("帧时间曲线", "帧时间"),
-                                15,
-                                Muted,
-                                Modifier.weight(1f),
-                            )
-                            SwitchControl(
-                                "显示 ${metricNames[i]}",
-                                i in s.metrics,
-                                { s.toggleMetric(i) },
-                            )
+            Row(Modifier.fillMaxWidth().height(90.dp),verticalAlignment=Alignment.CenterVertically){
+                TextLine("显示位置",16,Ink,Modifier.width(94.dp))
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
+                    CoreHardware.hudPositions.chunked(3).forEach{line->
+                        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                            line.forEach{pos->
+                                val name=when(pos){"顶部"->"正上";"底部"->"正下";else->pos}
+                                CButton(name,Modifier.weight(1f).height(38.dp),selected=pos==current,
+                                    tag="HUD位置 $pos"){s.set("hudPosition",pos)}
+                            }
                         }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                CButton("全选") { s.hudPreset("详细") }
-                CButton("清空") {
-                    s.clearMetrics()
+            HorizontalDivider(color=Edge)
+            ControlRow("排布",height=68){Choice("hudLayout",listOf("横向条","纵向块"),Modifier.weight(1f),"HUD排布")}
+            HorizontalDivider(color=Edge)
+            ControlRow("缩放",height=68){
+                val scales=listOf("小","标准","大")
+                val names=listOf("小 75%","标准 100%","大 150%")
+                Segments("HUD缩放",names,names[scales.indexOf(s.text("hudScale")).coerceAtLeast(0)],
+                    {s.set("hudScale",scales[names.indexOf(it)])},Modifier.weight(1f))
+            }
+            HorizontalDivider(color=Edge)
+            ControlRow("透明度",height=62){RangeControl("HUD透明度",s.number("hudOpacity"),{s.set("hudOpacity",it.toInt())},Modifier.weight(1f),0f,100f,5f)}
+            HorizontalDivider(color=Edge)
+            ControlRow("字体颜色",height=64){Choice("hudColor",listOf("单色","彩色"),Modifier.weight(1f),"HUD字体颜色")}
+        }
+        GlassPanel("显示指标","settings",Modifier.weight(1.04f).fillMaxHeight(),aside={
+            TextLine("${metrics.size} / ${s.metricIndices.size}",14,Muted)
+            CButton("全选"){s.hudPreset("详细")};CButton("清空"){s.clearMetrics()}
+        }){
+            val indices=s.metricIndices
+            for((n,pair) in indices.chunked(2).withIndex()){
+                if(n>0)HorizontalDivider(color=Edge)
+                Row(Modifier.fillMaxWidth().weight(1f),horizontalArrangement=Arrangement.spacedBy(24.dp)){
+                    for(i in pair){
+                        Row(Modifier.weight(1f).fillMaxHeight(),verticalAlignment=Alignment.CenterVertically){
+                            Column(Modifier.weight(1f)){
+                                TextLine(metricNames[i].replace("游戏帧率 FPS","游戏帧率").replace("帧时间曲线","帧时间"),15,Ink)
+                                Row(verticalAlignment=Alignment.CenterVertically){
+                                    TextLine(values[i],16,if(i in metrics)metricTint(i,s) else Muted,bold=true)
+                                    if(i==1)FrameTimeTrace(Modifier.width(55.dp).height(16.dp))
+                                }
+                            }
+                            SwitchControl("显示 ${metricNames[i]}",i in metrics,{s.toggleMetric(i)})
+                        }
+                    }
+                    if(pair.size==1)Spacer(Modifier.weight(1f))
                 }
             }
         }
     }
 }
+
+private fun metricTint(index:Int,s:UiStore)=Color(studio.handheld.sidebar.HudOverlay.readingColor(index,s.text("hudColor")=="彩色"))
 
 fun nodeLatency(node: String) =
     when (node) {

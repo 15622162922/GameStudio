@@ -27,28 +27,27 @@ class FixtureConnection(
 }
 
 class ReleaseTransportTest {
-    @Test fun authorizationNeverFollowsAssetRedirects() = runBlocking {
-        for (mode in Channel.entries) {
+    @Test fun allAssetRequestsAreAnonymous() = runBlocking {
+        for (host in listOf("release-assets.githubusercontent.com", "objects.githubusercontent.com")) {
             val calls = mutableListOf<FixtureConnection>()
-            val api = GitHubUpdates(mode, "fixture") { uri ->
+            val api = GitHubUpdates { uri ->
                 FixtureConnection(uri, byteArrayOf(1), if (calls.isEmpty())
-                    "https://release-assets.githubusercontent.com/test" else null).also(calls::add)
+                    "https://$host/test" else null).also(calls::add)
             }
             val bytes = api.asset(Asset(7, 1)) { it.readBytes() }
             assertEquals(2, calls.size)
             assertEquals("api.github.com", calls[0].url.host)
             assertFalse(calls[0].instanceFollowRedirects)
-            assertEquals(if (mode == Channel.PRIVATE) "Bearer fixture" else null,
-                calls[0].getRequestProperty("Authorization"))
+            assertNull(calls[0].getRequestProperty("Authorization"))
             assertNull(calls[1].getRequestProperty("Authorization"))
             assertArrayEquals(byteArrayOf(1), bytes)
         }
     }
 
-    @Test fun wrongRepositoryOrMissingAuthorizationStopsTheRequest() = runBlocking {
+    @Test fun wrongRepositoryOrServerErrorStopsTheRequest() = runBlocking {
         for (status in listOf(200, 401, 403, 404, 429)) {
             var count = 0
-            val api = GitHubUpdates(Channel.PRIVATE, "fixture") {
+            val api = GitHubUpdates {
                 count++
                 FixtureConnection(it, """{"id":1}""".toByteArray(), status = status)
             }

@@ -26,6 +26,8 @@ internal fun ConsoleDialogs(openSidebar: () -> Unit, access: ConsoleAccess, show
     }
     val title =
         when (d) {
+            "quick" -> "常用控制"
+            "hudPreview" -> "监控预览"
             "channel" -> "USB 辅助通道"
             "curve" -> "风扇曲线"
             "restore" -> "恢复默认组合？"
@@ -75,7 +77,7 @@ internal fun ConsoleDialogs(openSidebar: () -> Unit, access: ConsoleAccess, show
                             true
                         } else false
                     }
-                    .width(if(d=="service") 930.dp else if(d=="library") 700.dp else if (d == "curve") 590.dp else 505.dp)
+                    .width(if(d=="hudPreview")1200.dp else if(d=="service") 930.dp else if(d=="library") 700.dp else if (d == "curve") 590.dp else 505.dp)
                     .heightIn(max = 650.dp)
                     .glass()
                     .padding(24.dp)
@@ -88,6 +90,8 @@ internal fun ConsoleDialogs(openSidebar: () -> Unit, access: ConsoleAccess, show
                 }
                 Spacer(Modifier.height(20.dp))
                 when (d) {
+                    "quick" -> QuickChoices()
+                    "hudPreview" -> HudPreview(Modifier.fillMaxWidth().height(485.dp))
                     "channel" -> {
                         TextLine(s.channelText,18,Cyan)
                         TextLine("通过 USB 连接掌机，在电脑工程目录运行：",14,Muted)

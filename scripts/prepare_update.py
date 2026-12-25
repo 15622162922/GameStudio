@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 
 PACKAGE = "studio.handheld.sidebar"
 REPOSITORY = 1502912675
+RELEASE_CERT = "6b1685e94067e99ced17d1acb23a7add2c3a98ce2057d1d210497bf75f2ae024"
 
 
 def require(value, error):
@@ -26,6 +27,7 @@ def prepare(args):
     signer = tools / "lib/apksigner.jar"
     aapt = tools / ("aapt2.exe" if os.name == "nt" else "aapt2")
     require(signer.is_file() and aapt.is_file(), "Specify a valid --build-tools directory")
+    require(args.test_only or args.lineage is not None, "Provide the release signing lineage")
     require(not args.out.exists(), "Choose a new output directory")
     notes = args.notes.read_text(encoding="utf-8-sig").strip()
     require(0 < len(notes.encode("utf-16-le")) <= 8000, "Provide 1-4000 characters of release notes")
@@ -38,12 +40,25 @@ def prepare(args):
 
     with TemporaryDirectory() as tmp:
         apk = Path(tmp) / "GameStudio.apk"
-        run("java", "-jar", signer, "sign", "--ks", args.keystore, "--ks-key-alias", args.alias,
+        # minSdk 31 supports v3 rotation. Use the same current signer on all supported APIs.
+        rotation = [
+            "--lineage", args.lineage, "--rotation-min-sdk-version", "28",
+            "--v1-signing-enabled", "false", "--v2-signing-enabled", "false",
+            "--v3-signing-enabled", "true", "--v4-signing-enabled", "false",
+        ] if args.lineage else []
+        run("java", "-jar", signer, "sign", *rotation, "--ks", args.keystore, "--ks-key-alias", args.alias,
             "--ks-pass", "env:GS_STORE_PASS", "--key-pass", "env:GS_KEY_PASS",
             "--out", apk, args.apk)
         verification = run("java", "-jar", signer, "verify", "--print-certs", apk)
         certs = re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})", verification)
         require(len(certs) == 1, "Expected one verified APK signing certificate")
+        if not args.test_only:
+            require(certs[0] == RELEASE_CERT, "Unexpected release certificate")
+            for level in (31, 33, 35):
+                result = run("java", "-jar", signer, "verify", "--min-sdk-version", str(level),
+                             "--max-sdk-version", str(level), "--print-certs", apk)
+                require(f"Signer #1 certificate SHA-256 digest: {RELEASE_CERT}" in result,
+                        f"Inconsistent signer at API {level}")
         badging = run(aapt, "dump", "badging", apk)
 
         def field(pattern):
@@ -64,7 +79,7 @@ def prepare(args):
                     and args.abi == "arm64-v8a", "Use a non-debug arm64 release APK")
         digest = hashlib.sha256(apk.read_bytes()).hexdigest()
         fields = {
-            "format": 1, "repositoryId": REPOSITORY, "channel": args.channel,
+            "format": 1, "repositoryId": REPOSITORY, "channel": "public",
             "file": apk.name, "packageName": package, "versionName": version, "versionCode": code,
             "minSdk": sdk, "abi": args.abi, "bytes": apk.stat().st_size, "sha256": digest, "notes": notes,
         }
@@ -79,7 +94,7 @@ def prepare(args):
         args.out.mkdir(parents=True)
         shutil.copyfile(apk, args.out / apk.name)
         (args.out / "update.json").write_bytes(encoded)
-        print(f"v{version} ({code}) {args.channel} {args.abi} SHA-256 {digest}")
+        print(f"v{version} ({code}) public {args.abi} SHA-256 {digest}")
         print(f"Certificate SHA-256 {certs[0]}")
 
 
@@ -88,7 +103,7 @@ if __name__ == "__main__":
     for argument in ["apk", "notes", "keystore", "out", "build-tools"]:
         parser.add_argument("--" + argument, type=Path, required=True)
     parser.add_argument("--alias", required=True)
-    parser.add_argument("--channel", choices=["private", "public"], required=True)
+    parser.add_argument("--lineage", type=Path, help="Android signing certificate lineage")
     parser.add_argument("--abi", choices=["arm64-v8a", "x86_64"], default="arm64-v8a")
     parser.add_argument("--test-only", action="store_true", help="Allow isolated emulator artifacts")
     prepare(parser.parse_args())

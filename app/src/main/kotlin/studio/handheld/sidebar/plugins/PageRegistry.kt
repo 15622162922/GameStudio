@@ -10,14 +10,15 @@ data class PageSpec(
 
 object PageRegistry {
     private val main=listOf(
-        PageSpec("home","总览","home"),PageSpec("performance","性能与散热","performance"),
+        PageSpec("home","总览","home"),PageSpec("performance","性能调节","performance"),
+        PageSpec("cooling","散热控制","fan"),
         PageSpec("monitor","性能监控","monitor"),PageSpec("peripherals","外设与按键","peripherals"),
-        PageSpec("extensions","拓展功能","plugins"),PageSpec("plugins","插件中心","settings"))
+        PageSpec("plugins","插件中心","plugins"))
     private val quick=listOf(
         PageSpec("common","控制","common"),PageSpec("performance","性能","performance"),
         PageSpec("monitor","监控","monitor"),PageSpec("peripherals","外设","peripherals"),
         PageSpec("plugins","插件","plugins"))
-    val legacy=listOf("home","performance","monitor","peripherals",EnginePacks.VISUAL+"/visual","extensions","plugins")
+    val legacy=listOf("home","performance","monitor","peripherals",EnginePacks.VISUAL+"/visual","plugins","plugins")
 
     fun pages(packs:List<PluginPackage>,sidebar:Boolean):List<PageSpec> {
         val base=if(sidebar)quick else main
@@ -26,7 +27,8 @@ object PageRegistry {
         val extra=packs.filter{it.enabled && (core || it.id!=EnginePacks.VISUAL)}.flatMap { pack->
             pack.manifest.array(field).objects().map { m->
                 val key=pack.id+"/"+m.getString("id")
-                PageSpec(key,m.getString("title"),m.optString("icon","plugins"),pack.id,m,
+                val visual = !sidebar && pack.id == EnginePacks.VISUAL && m.getString("id")=="visual"
+                PageSpec(key,if(visual)"画面强化" else m.getString("title"),if(visual)"enhancement" else m.optString("icon","plugins"),pack.id,m,
                     if(pack.id==EnginePacks.VISUAL)m.optString("group",key) else key)
             }
         }.sortedBy { it.key }.groupBy { page->

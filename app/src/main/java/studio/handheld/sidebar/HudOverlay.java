@@ -403,11 +403,22 @@ public class HudOverlay {
     }
 
     private static final String[] LABELS = {
-        "FPS", "帧时", "CPU", "CPU频率", "GPU", "GPU频率", "温度", "功耗", "风扇", "内存", "电量", "网络", "补帧延迟",
+        "FPS", "帧时", "CPU", "CPU频率", "GPU", "GPU频率", "芯片 T", "功耗", "风扇", "内存", "电量", "网络", "补帧延迟",
         "NPU推理"
     };
 
+    private static final int[] READING_COLORS = {
+        0xff75efe2, 0xff75efe2, 0xff9bd2ff, 0xff9bd2ff, 0xffcaaaff, 0xffcaaaff, 0xffffa384,
+        0xffffd080, 0xff8de6ff, 0xffb8cdfc, 0xff92edb8, 0xffc3def7, 0xffffd080, 0xff9deacb
+    };
+
+    public static int readingColor(int index, boolean colorful) {
+        return colorful && index >= 0 && index < READING_COLORS.length
+                ? READING_COLORS[index] : Color.WHITE;
+    }
+
     private final class MetricsView extends View {
+        private final int[] tints = new int[LABELS.length];
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         private final String[] labels = new String[LABELS.length],
                 readings = new String[LABELS.length];
@@ -446,22 +457,24 @@ public class HudOverlay {
                 WindowManager.LayoutParams lp) {
             unit = Math.min(bounds.width() / 1280f, bounds.height() / 720f);
             alpha = Math.round(config.optInt("opacity", 75) * 2.55f);
+            boolean colorful = "彩色".equals(config.optString("color", "彩色"));
             boolean vertical = config.optString("layout").equals("纵向块");
             boolean showTrace = false;
             String scale = config.optString("scale");
-            paint.setTextSize((scale.equals("小") ? 12 : scale.equals("大") ? 17 : 14) * unit);
+            paint.setTextSize((scale.equals("小") ? 12 : scale.equals("大") ? 24 : 16) * unit);
             count = metrics.length();
             float total = 0;
             for (int i = 0; i < count; i++) {
                 int key = metrics.optInt(i);
                 showTrace |= key == 1;
+                tints[i] = readingColor(key, colorful);
                 readings[i] = values[key];
                 labels[i] = key == 0 && !values[key].equals("—") ? "" : LABELS[key] + " ";
                 offsets[i] = paint.measureText(labels[i]);
                 total += offsets[i] + paint.measureText(readings[i]);
             }
             // Only glyph padding is inside the window. There is no title row or screen inset.
-            float pad = 4 * unit, top = 2 * unit, limit = bounds.width() - 2 * pad;
+            float pad = 4 * unit, top = 0, limit = bounds.width() - 2 * pad;
             float minGap = 7 * unit;
             if (!vertical && total + minGap * (count - 1) > limit) {
                 // Keep the 13-item landscape strip on one line without shrinking portrait text to
@@ -520,9 +533,9 @@ public class HudOverlay {
             }
             paint.setShadowLayer(1.8f * unit, 0, .5f * unit, 0xff000000);
             for (int i = 0; i < count; i++) {
-                paint.setColor(alpha < 128 ? 0xffcce8fa : 0xffacc6d7);
+                paint.setColor(Color.WHITE);
                 canvas.drawText(labels[i], x[i], y[i], paint);
-                paint.setColor(0xfff1faff);
+                paint.setColor(tints[i]);
                 canvas.drawText(readings[i], x[i] + offsets[i], y[i], paint);
             }
             paint.clearShadowLayer();

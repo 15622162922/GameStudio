@@ -1,4 +1,4 @@
-# 代码地图与测试
+# Android 开发规范与测试
 
 ## 先找到改动入口
 
@@ -9,10 +9,20 @@
 | 设备能力 | [DeviceAdapter](../app/src/main/java/studio/handheld/sidebar/DeviceAdapter.java)、[CoreHardware](../app/src/main/kotlin/studio/handheld/sidebar/plugins/CoreHardware.kt) | 分清能力、授权、连接和实测读回。 |
 | 插件 | [PackageRuntime](../app/src/main/kotlin/studio/handheld/sidebar/plugins/PackageRuntime.kt)、[EnginePacks](../app/src/main/kotlin/studio/handheld/sidebar/plugins/EnginePacks.kt) | 社区包与允许的官方原生包分开校验。 |
 | 录屏及画面共享 | [SharedCapture](../app/src/main/java/studio/handheld/sidebar/SharedCapture.java)、[RecorderService](../app/src/main/java/studio/handheld/sidebar/RecorderService.java) | 新会话需要用户确认，停止一个消费者不能误停其他消费者。 |
+| 主程序更新 | [更新状态](../app/src/main/kotlin/studio/handheld/sidebar/update/UpdateController.kt)、[下载](../app/src/main/kotlin/studio/handheld/sidebar/update/GitHubUpdates.kt)、[校验](../app/src/main/kotlin/studio/handheld/sidebar/update/VerifiedUpdate.kt) | 匿名访问正式 Release。清单和 APK 校验均需通过后才进入安装流程。 |
+
+## 代码约定
+
+- 使用 UTF-8、四个空格缩进和仓库的换行规则。新 Compose 页面使用 Kotlin。改动既有 Java 模块时沿用本文件结构。避免在功能 PR 中批量重排其他文件。
+- Compose 负责显示状态与派发操作。设备读写、下载和文件校验放到对应控制器或能力实现，阻塞工作移出主线程。离开界面时释放监听、计时器与临时输入状态。
+- 页面注册见 [PageRegistry](../app/src/main/kotlin/studio/handheld/sidebar/plugins/PageRegistry.kt)。通过稳定 ID 导航，旧数字路由仅供兼容。新增入口需定义首个焦点、B 返回位置、肩键切换和弹层行为。检查服务未连接与插件缺失两种状态。
+- 修改控制台与侧栏共用设置时，使用相同的配置键和取值范围。预览值、请求值、实测结果分别标明。能力不可用时给出明确原因并禁止误触发。
+- 设备差异集中到适配层，测试通用设备的降级行为。可选引擎或私有文件缺失时，基础工程仍应能从干净的克隆构建。不要把硬件操作、安装或发布作为普通构建的副作用。
+- 纯逻辑测试放在 [test](../app/src/test/)，界面与进程交互测试放在 [androidTest](../app/src/androidTest/)，需要改变系统设置的测试放在 [deviceTest](../app/src/deviceTest/)。用例恢复自己改过的状态，避免依赖执行顺序。
 
 ## 构建
 
-从[首页](../README.md)准备开发环境。项目使用 Gradle Wrapper 9.8.2 和单一 app 模块。首次构建会从 Google Maven、Maven Central 和 Gradle 仓库取依赖。代理设置留在用户环境。无需复制其他人的 SDK、密钥或引擎包。
+从[首页](../README.md)准备开发环境。使用 JDK 21、Python 3.10+、Git 和 Android SDK。命令行安装 SDK 时选择 `platforms;android-37.0` 与 `build-tools;36.0.0`。项目使用 Gradle Wrapper 9.8.2 和单一 app 模块。首次构建会从 Google Maven、Maven Central 和 Gradle 仓库取依赖。代理设置留在用户环境。无需复制其他人的 SDK、密钥或引擎包。
 
 1. 运行 `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest`。在 Windows 用 `.\gradlew.bat` 替换 `./gradlew`。
 2. 运行 `python scripts/verify.py --apk`，需要 Git 和 Python 3.10 或更高版本。脚本检验 Git 暂存区和构建产物。未暂存的新文件不会进入索引检查。

@@ -13,6 +13,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "app/build"
 BINARY_HASHES = {
+    "docs/images/overview.png": "e17cbc5ed91584b8781ba6630e781952a33230f32eb5413ae6e37367fa938b7f",
     "gradle/wrapper/gradle-wrapper.jar": "3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98",
     "app/src/main/assets/material-icons.ttf": "ef149f08bdd2ff09a4e2c8573476b7b0f3fbb15b623954ade59899e7175bedda",
     "app/src/main/res/drawable-nodpi/gamestudio_mark.png": "dad0a783bfb8941fce26f6d7010e60b5de22904dd6db24db9e893e4ce168761f",

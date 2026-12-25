@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material3.*
@@ -55,9 +57,9 @@ fun openPluginEntry(runtime:PackageRuntime,id:String,entryId:String) {
     }
 }
 
-@Composable fun RegisteredCards(categories:Set<String>?=null, pluginId:String?=null, excludeRecording:Boolean=false) {
+@Composable fun RegisteredCards(categories:Set<String>?=null, pluginId:String?=null) {
     val r=PackageRuntime.get(LocalContext.current);val revision=r.revision
-    val cards=r.packages.filter{it.enabled&&(pluginId==null||it.id==pluginId)}.flatMap{p->p.manifest.array("consoleCards").objects().filter{!(excludeRecording && p.id=="official.core" && it.optString("cardId")=="recorder") && (categories==null||it.optString("category","extensions") in categories)}.map{p to it}}
+    val cards=r.packages.filter{it.enabled&&(pluginId==null||it.id==pluginId)}.flatMap{p->p.manifest.array("consoleCards").objects().filter{!(p.id=="official.core" && it.optString("cardId")=="recorder") && (categories==null||it.optString("category","extensions") in categories)}.map{p to it}}
     if(cards.isEmpty()){TextLine("暂无已启用插件卡片",16,Muted);return}
     val grid=rememberLazyGridState()
     val ids=cards.map{(p,c)->p.id+"/"+c.getString("cardId")}
@@ -256,7 +258,12 @@ fun openPluginEntry(runtime:PackageRuntime,id:String,entryId:String) {
                     EnginePacks.VISUAL -> "SGSR / FSR  ·  WFG / LSFG  ·  NPU 加速与自检"
                     else -> p.permissions.joinToString(" · ")
                 },13,Muted);Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){p.manifest.array("entries").objects().forEach{e->CButton(e.optString("title","打开"),enabled=p.enabled){openPluginEntry(r,p.id,e.getString("entryId"))}}}
+                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    if(p.id=="official.core")CButton("录制设置与录像库",enabled=p.enabled,icon="video"){s.openRecording()}
+                    r.consolePages.filter{it.owner==p.id && p.id!=EnginePacks.VISUAL}.forEach{page->
+                        CButton(page.title,icon="right"){s.openPage(page.key)}
+                    }
+                    p.manifest.array("entries").objects().forEach{e->CButton(e.optString("title","打开"),enabled=p.enabled){openPluginEntry(r,p.id,e.getString("entryId"))}}}
                 Box(Modifier.weight(1f).padding(top=12.dp)){
                     if(!p.enabled)TextLine("插件已停用",15,Muted)
                     else if(r.engines.known(p.id)) Column(verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -317,7 +324,8 @@ fun openPluginEntry(runtime:PackageRuntime,id:String,entryId:String) {
             items(installed,key={it.id}){p->
                 val navigation=rememberColumnNavigation(p.id)
                 CompositionLocalProvider(LocalColumnNavigation provides navigation){
-                Column(Modifier.cardBounds(navigation).testTag("列:插件${p.id}").height(142.dp).glass().padding(16.dp)){
+                Column(Modifier.cardBounds(navigation).testTag("列:插件${p.id}").height(142.dp).glass()
+                    .pointerInput(p.id){detectTapGestures{ returnToGrid=FocusMark(p.id,"设置",1);detail=p.id }}.padding(16.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically){Glyph("plugins",size=24);Spacer(Modifier.width(8.dp));Column(Modifier.weight(1f)){TextLine(p.name,15);TextLine(if(p.id=="official.core")"官方 · 硬件调度" else if(r.engines.known(p.id))"官方 · 可选引擎" else"本地 · "+when(p.manifest.optJSONObject("runtime")?.optString("kind")){"web"->"界面扩展";"script"->"功能扩展";else->"快捷配置"},12,Dim)};SwitchControl(p.name,p.enabled,{if(it && r.requiresGrant(p.id))confirm=p.id else {r.setEnabled(p.id,it);ScriptRuntime.get(context).sync()}})}
                     Spacer(Modifier.weight(1f));Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){TextLine(p.version,12,Dim);Spacer(Modifier.weight(1f));CButton("设置",icon="right"){returnToGrid=FocusMark(p.id,"设置",1);detail=p.id}}
                 }

@@ -22,7 +22,7 @@ private data class Offer(val update: VerifiedUpdate, val raw: ByteArray, val rel
 /** One operation at a time. No Activity survives a configuration change in the application scope. */
 internal class UpdateController(
     private val app: Context,
-    private val source: (Channel, String?) -> GitHubUpdates = { channel, token -> GitHubUpdates(channel, token) }
+    private val client: () -> GitHubUpdates = { GitHubUpdates() }
 ) {
     companion object {
         private var instance: UpdateController? = null
@@ -31,7 +31,6 @@ internal class UpdateController(
     }
 
     private val prefs = app.getSharedPreferences("updates_v1", Context.MODE_PRIVATE)
-    private val vault = UpdateToken(app)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var operation: Job? = null
     private var awaitingPermission = false
@@ -43,17 +42,12 @@ internal class UpdateController(
     private val installed = BuildConfig.VERSION_CODE.toLong()
     private var offer by mutableStateOf<Offer?>(null)
     val update get() = offer?.update
-    var channel by mutableStateOf(if (prefs.getString("channel", null) == "public") Channel.PUBLIC else Channel.PRIVATE)
+    var automatic by mutableStateOf(prefs.getBoolean("auto", !BuildConfig.DEBUG))
         private set
-    var authorized by mutableStateOf(vault.configured)
+    var lastSuccess by mutableLongStateOf(prefs.getLong("checked.public", 0L))
         private set
-    var automatic by mutableStateOf(prefs.getBoolean("auto", true))
-        private set
-    var lastSuccess by mutableLongStateOf(prefs.getLong("checked.${channel.id}", 0L))
-        private set
-    private var skipped by mutableLongStateOf(prefs.getLong("skip.${channel.id}", 0L))
+    private var skipped by mutableLongStateOf(prefs.getLong("skip.public", 0L))
     val badge get() = UpdatePolicy.showBadge(update?.versionCode ?: 0, installed, skipped)
-    val canCheck get() = channel == Channel.PUBLIC || authorized
     var busy by mutableStateOf(false)
         private set
     var progress by mutableIntStateOf(-1)
@@ -64,6 +58,10 @@ internal class UpdateController(
         private set
 
     init {
+        // Retire preview-channel state without reading any stored credential.
+        prefs.edit().remove("channel").remove("attempt.private")
+            .remove("checked.private").remove("skip.private").apply()
+        scope.launch(Dispatchers.IO) { retirePreviewAccess(app) }
         val requested = prefs.getLong("install", 0)
         if (requested > 0 && installed >= requested) {
             prefs.edit().remove("install").apply()
@@ -76,7 +74,7 @@ internal class UpdateController(
                         ensureUpdate(metadata.length() in 1..UpdatePolicy.MAX_MANIFEST.toLong())
                         val raw = metadata.readBytes()
                         val verifier = UpdateVerifier(app)
-                        val info = verifier.manifest(raw, channel)
+                        val info = verifier.manifest(raw)
                         verifier.archive(file(info), info)
                         Offer(info, raw, null)
                     } catch (e: Exception) {
@@ -114,7 +112,7 @@ internal class UpdateController(
                 message = "发布信息格式有误"
             } catch (_: Exception) {
                 // Exception text may contain a signed URL. Never render or log it.
-                message = "操作失败，请检查授权或更新文件后重试"
+                message = "操作失败，请检查更新文件后重试"
             } finally {
                 progress = -1
                 busy = false
@@ -122,58 +120,28 @@ internal class UpdateController(
         }
     }
 
-    fun select(next: Channel) {
-        if (busy || next == channel) return
-        offer = null
-        ready = false
-        clearFiles()
-        channel = next
-        prefs.edit().putString("channel", next.id).apply()
-        lastSuccess = prefs.getLong("checked.${next.id}", 0L)
-        skipped = prefs.getLong("skip.${next.id}", 0L)
-        message = "已切换至${next.title}渠道"
-    }
-
     fun setAutomaticCheck(value: Boolean) {
         automatic = value
         prefs.edit().putBoolean("auto", value).apply()
     }
 
-    fun setAuthorization(token: String?) {
-        runTask("正在更新本机授权") {
-            withContext(Dispatchers.IO) {
-                if (token == null) vault.remove() else vault.save(token)
-            }
-            authorized = vault.configured
-            prefs.edit().remove("attempt.private").apply()
-            if (token == null) {
-                offer = null
-                ready = false
-                clearFiles()
-                message = "已从本机移除令牌"
-            } else message = "已加密保存，请检查更新以确认访问权限"
-        }
-    }
-
     fun onLaunch() {
-        if (!busy && !ready && UpdatePolicy.due(automatic, canCheck, System.currentTimeMillis(),
-                prefs.getLong("attempt.${channel.id}", 0L))) check()
+        if (!busy && !ready && UpdatePolicy.due(automatic, System.currentTimeMillis(),
+                prefs.getLong("attempt.public", 0L))) check()
     }
-
-    private fun client() = source(channel, if (channel == Channel.PRIVATE) vault.read() else null)
 
     fun check() {
-        if (!canCheck || busy) return
-        prefs.edit().putLong("attempt.${channel.id}", System.currentTimeMillis()).apply()
+        if (busy) return
+        prefs.edit().putLong("attempt.public", System.currentTimeMillis()).apply()
         runTask("正在检查 GitHub Releases") {
             val latest = withContext(Dispatchers.IO) {
                 val api = client()
                 val release = api.latest()
                 val raw = api.manifest(release)
-                Offer(UpdateVerifier(app).manifest(raw, channel, release), raw, release)
+                Offer(UpdateVerifier(app).manifest(raw, release), raw, release)
             }
             lastSuccess = System.currentTimeMillis()
-            prefs.edit().putLong("checked.${channel.id}", lastSuccess).apply()
+            prefs.edit().putLong("checked.public", lastSuccess).apply()
             if (latest.update != update) {
                 clearFiles()
                 ready = false
@@ -191,7 +159,7 @@ internal class UpdateController(
     fun skip() {
         if (busy) return
         skipped = update?.versionCode ?: return
-        prefs.edit().putLong("skip.${channel.id}", skipped).apply()
+        prefs.edit().putLong("skip.public", skipped).apply()
         message = "已跳过此版，仍可手动下载"
     }
 

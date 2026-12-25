@@ -11,18 +11,15 @@ import org.json.JSONObject
 internal data class Asset(val id: Long, val size: Long)
 internal data class Release(val tag: String, val manifest: Asset, val apk: Asset)
 
-// Only the API receives credentials. A redirect always uses a new, anonymous connection.
+// Both API and asset requests are anonymous. Only asset downloads may redirect.
 internal class GitHubUpdates(
-    private val channel: Channel,
-    token: String?,
     private val open: (URI) -> HttpsURLConnection = { it.toURL().openConnection() as HttpsURLConnection }
 ) {
-    private val authorization = channel.authorization(token)
     private val base = "https://api.github.com/repositories/${UpdatePolicy.REPO_ID}"
 
     private suspend fun <T> request(path: String, binary: Boolean, read: (InputStream) -> T): T {
         var target = URI(base + path)
-        repeat(4) { hop ->
+        repeat(4) {
             currentCoroutineContext().ensureActive()
             val connection = open(target)
             try {
@@ -33,22 +30,18 @@ internal class GitHubUpdates(
                 connection.setRequestProperty("User-Agent", "GameStudio-Android")
                 connection.setRequestProperty("Accept-Encoding", "identity")
                 connection.setRequestProperty("Accept", if (binary) "application/octet-stream" else "application/vnd.github+json")
-                if (hop == 0 && authorization != null) {
-                    connection.setRequestProperty("Authorization", authorization)
-                }
                 when (connection.responseCode) {
                     200 -> return connection.inputStream.use(read)
                     301, 302, 303, 307, 308 -> {
                         ensureUpdate(binary, "仓库地址已变化，请联系维护者")
                         target = UpdatePolicy.downloadTarget(connection.getHeaderField("Location").orEmpty())
                     }
-                    401 -> throw UpdateProblem("令牌无效或已过期，请重新授权")
-                    403, 429 -> throw UpdateProblem("访问受限，请检查读取权限或稍后重试")
+                    401 -> throw UpdateProblem("暂时无法匿名访问 GitHub Releases")
+                    403, 429 -> throw UpdateProblem("GitHub 访问受限，请稍后重试")
                     404 -> throw UpdateProblem(when {
                         path == "/releases/latest" -> "仓库可访问，暂时没有可用的正式 Release"
                         binary -> "更新附件已移除，请重新检查"
-                        channel == Channel.PRIVATE -> "无法访问私有仓库，请检查令牌的仓库范围和内容读取权限"
-                        else -> "仓库暂未公开或不可用，请检查渠道设置"
+                        else -> "暂时无法访问发布仓库"
                     })
                     else -> throw UpdateProblem("GitHub 请求失败，请稍后重试")
                 }

@@ -25,6 +25,7 @@ class DirectionalNavigationTest {
     private fun checkFocus(tag:String){
         val actual=ui.onAllNodes(isFocused()).fetchSemanticsNodes()
         assertEquals("Expected "+tag+" got "+actual.map{it.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.TestTag){"?"}},1,actual.size)
+        assertEquals(tag, actual.single().config.getOrElse(SemanticsProperties.TestTag) { "未命名" })
         ui.onNodeWithTag(tag).assertIsFocused()
     }
     private val pages get()=s.runtime.consolePages.map{it.title}
@@ -32,7 +33,7 @@ class DirectionalNavigationTest {
 
     @Before fun start(){
         inst.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
-        ui.runOnIdle{s.dialog=null;s.textEditing=false;s.showRegisteredCards=false;s.extensionTab=0;s.periphTab=0;s.pluginTab=0}
+        ui.runOnIdle{s.dialog=null;s.textEditing=false;s.showRegisteredCards=false;s.recordingSettings=false;s.periphTab=0;s.pluginTab=0}
     }
 
     @Test fun shouldersAcrossRecreation(){
@@ -43,23 +44,24 @@ class DirectionalNavigationTest {
             key(102)
             ui.runOnIdle{assertEquals(page,s.page)}
         }
-        go(pages.indexOf("拓展功能"))
-        ui.onNodeWithTag("屏幕录制").performClick()
+        go(pages.indexOf("插件中心"))
+        ui.onNodeWithTag("录制设置").performClick()
         focus("分辨率")
         ui.activityRule.scenario.recreate()
         ui.waitForIdle()
-        ui.runOnIdle{assertEquals("extensions",s.activeId);assertEquals(1,s.extensionTab)}
+        ui.runOnIdle{assertEquals("plugins",s.activeId);assertTrue(s.recordingSettings)}
         checkFocus("分辨率")
         key(102)
-        ui.runOnIdle{assertEquals(pages.indexOf("拓展功能")-1,s.page)}
-        key(103);key(22);checkFocus("分辨率")
+        ui.runOnIdle{assertEquals(pages.indexOf("插件中心")-1,s.page)}
+        key(103);ui.onNodeWithTag("录制设置").performClick();key(22);checkFocus("分辨率")
     }
     @Test fun touchShouldersAndFirstRight(){
-        ui.onNodeWithTag("导航拓展功能").performTouchInput{click()}
-        ui.onNodeWithTag("屏幕录制").performTouchInput{click()}
-        ui.runOnIdle{assertEquals("extensions",s.activeId);assertEquals(1,s.extensionTab)}
+        ui.onNodeWithTag("导航插件中心").performTouchInput{click()}
+        ui.onNodeWithTag("录制设置").performTouchInput{click()}
+        ui.runOnIdle{assertEquals("plugins",s.activeId);assertTrue(s.recordingSettings)}
         key(102);key(103)
-        checkFocus("导航拓展功能")
+        checkFocus("导航插件中心")
+        ui.onNodeWithTag("录制设置").performClick()
         key(22)
         ui.runOnIdle{assertTrue(s.consoleNav.inContent)}
         repeat(12){key(20)}
@@ -69,8 +71,8 @@ class DirectionalNavigationTest {
     }
 
     @Test fun videoWorkstation(){
-        go(pages.indexOf("拓展功能"))
-        ui.onNodeWithTag("屏幕录制").performClick()
+        go(pages.indexOf("插件中心"))
+        ui.onNodeWithTag("录制设置").performClick()
         focus("分辨率")
         for(expected in listOf("帧率 FPS","码率 Mbps","编码","编码")){key(20);checkFocus(expected)}
         key(22)
@@ -276,7 +278,7 @@ class DirectionalNavigationTest {
     }
 
     @Test fun settingsAndTabs(){
-        go(3)
+        go(pages.indexOf("外设与按键"))
         focus("灯效 RGB");key(22);checkFocus("屏幕调色")
         ui.runOnIdle{assertEquals(1,s.periphTab)}
         key(22);checkFocus("按键与宏")

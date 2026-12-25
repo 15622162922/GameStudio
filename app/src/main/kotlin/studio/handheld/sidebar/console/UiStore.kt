@@ -171,7 +171,20 @@ class UiStore private constructor(context: Context) {
         private set
     val pageIds get()=runtime.consolePages.map { it.key }
     val sidePages get()=runtime.sidebarPages.map { it.title }
-    var extensionTab by mutableIntStateOf(0)
+    var recordingSettings by mutableStateOf(false)
+    var pinnedCard by mutableStateOf(prefs.getString("homeCard", null))
+        private set
+    fun pinCard(key: String?) {
+        pinnedCard = key
+        prefs.edit().putString("homeCard", key).apply()
+    }
+    fun openRecording() {
+        consoleNav.finish()
+        showRegisteredCards = false
+        recordingSettings = true
+        consoleNav.inContent = false
+        routeEpoch++
+    }
     private var currentId by mutableStateOf("home")
     private var previousId by mutableStateOf("home")
     val activeId get()=if(currentId in pageIds)currentId else previousId.takeIf{it in pageIds}?:"home"
@@ -182,6 +195,7 @@ class UiStore private constructor(context: Context) {
         get()=pageIds.indexOf(activeId)
         set(value){
             val id=pageIds.getOrNull(value)?:return
+            recordingSettings=false
             if(id==currentId)return
             consoleNav.finish()
             previousId=activeId
@@ -190,11 +204,11 @@ class UiStore private constructor(context: Context) {
             routeEpoch++
             consoleNav.inContent=false
         }
-    val routeKey:String get()=activeId+"/"+when(activeId){
-        "peripherals"->if(periphTab==2 && macroPage)"macros" else "$periphTab";"extensions"->"$extensionTab";"plugins"->"$pluginTab";else->"main"
+    val routeKey:String get()=if(recordingSettings)"recorder" else activeId+"/"+when(activeId){
+        "peripherals"->if(periphTab==2 && macroPage)"macros" else "$periphTab";"plugins"->"$pluginTab";else->"main"
     }+if(showRegisteredCards)"/cards" else ""
     fun openPage(id:String) {
-        val pos=pageIds.indexOf(id)
+        val pos=pageIds.indexOf(if(id=="extensions")"plugins" else id)
         if(pos<0){runtime.notice="页面未启用";return}
         navigatePage?.invoke(pos)?:run{page=pos}
     }
@@ -299,7 +313,7 @@ class UiStore private constructor(context: Context) {
             "fanSpeed" -> objectValue("fan").optInt("manualPercent",35).toString()
             "curve" -> (objectValue("fan").optJSONArray("points")?:org.json.JSONArray(listOf(30,35,40,45,50))).let{a->(0..4).joinToString(","){a.optInt(it,30).toString()}}
             "wifi","bluetooth" -> objectValue(k).optBoolean("enabled",false).toString()
-            "hudPreset","hudPosition","hudLayout","hudOpacity","hudScale" -> objectValue("hud").optString(k.removePrefix("hud").replaceFirstChar{it.lowercase()},CoreHardware.defaultHud().optString(k.removePrefix("hud").replaceFirstChar{it.lowercase()}))
+            "hudPreset","hudPosition","hudLayout","hudOpacity","hudScale","hudColor" -> objectValue("hud").optString(k.removePrefix("hud").replaceFirstChar{it.lowercase()},CoreHardware.defaultHud().optString(k.removePrefix("hud").replaceFirstChar{it.lowercase()}))
             "sideDefault" -> runtime.sidebarPages.firstOrNull{it.key==values[key(k)]||it.title==values[key(k)]}?.title ?: sidePages.first()
             "sidebarSlot" -> runtime.slotProviders().firstOrNull { it.first == runtime.slot }?.second ?: "官方侧栏"
             else -> values[key(k)] ?: defaultValues[k] ?: ""
@@ -343,7 +357,7 @@ class UiStore private constructor(context: Context) {
             "curve"->{applyCurve(v.toString().split(',').map{it.toInt()});return}
             "fps"->{invoke("fps",arguments=obj("value" to (v.toString().toIntOrNull()?:0)));return}
             "wifi","bluetooth"->{invoke(k,arguments=obj("enabled" to (v.toString()=="true")));return}
-            "hudPreset","hudPosition","hudLayout","hudOpacity","hudScale"->{invoke("hud",arguments=obj(k.removePrefix("hud").replaceFirstChar{it.lowercase()} to if(k=="hudOpacity")v.toString().toFloat().toInt()else v.toString()));return}
+            "hudPreset","hudPosition","hudLayout","hudOpacity","hudScale","hudColor"->{invoke("hud",arguments=obj(k.removePrefix("hud").replaceFirstChar{it.lowercase()} to if(k=="hudOpacity")v.toString().toFloat().toInt()else v.toString()));return}
         }
         if(k in listOf("brightness", "volume")) {
             val value=v.toString().toFloat().coerceIn(if(k=="brightness")2f else 0f,100f)
@@ -359,7 +373,12 @@ class UiStore private constructor(context: Context) {
         prefs.edit().putString(key(k), str).apply()
     }
 
-    fun preset(value:String){set("preset",value)}
+    fun preset(value: String) {
+        if (!liveReady("performance")) return
+        set("customTuning", false)
+        if (text("strategy") == "自定义") set("strategy", "限帧")
+        set("preset", value)
+    }
     fun rgbColor(color:String){invoke("rgb",arguments=if(text("rgbMode")=="同步")obj("left" to color,"right" to color)else obj((if(rgbKey()=="rgbRight")"right"else"left") to color))}
 
     fun rgbKey() =
@@ -403,7 +422,7 @@ class UiStore private constructor(context: Context) {
     }
 
     fun pluginPage(item: PluginItem) {
-        if(item.id=="recorder"){extensionTab=1;openPage("extensions")}else goTo(item.page)
+        when(item.id){ "recorder" -> openRecording(); "fan" -> openPage("cooling"); else -> goTo(item.page) }
         if (item.id == "uu" || item.id == "music") extension = item.id
         if (item.id in listOf("sidebar", "grid", "lock")) pluginTab = 1
     }

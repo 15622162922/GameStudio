@@ -9,8 +9,9 @@ The [project license](LICENSE) applies to GameStudio's own code. Dependencies an
 | Gradle Wrapper 9.8.2 | [Gradle source](https://github.com/gradle/gradle/tree/v9.8.2/gradle/wrapper), [Apache-2.0](https://github.com/gradle/gradle/blob/v9.8.2/LICENSE), [checksums](https://gradle.org/release-checksums/) | Build launcher and scripts. The distribution digest is pinned in the wrapper properties. |
 | Material Icons 1.017, Copyright 2018 Google, Inc. | [Original font](https://github.com/google/material-design-icons/blob/master/font/MaterialIcons-Regular.ttf), [included Apache-2.0 text](app/src/main/assets/MaterialIcons-LICENSE.txt) | Legacy sidebar glyphs. |
 | GameStudio launcher artwork | Created for this project using OpenAI image generation. The single-colour vector was drawn separately. | Launcher, notifications and console header. |
+| Dashboard [screenshot](docs/images/overview.png) | Captured from GameStudio on an Odin 3 Portal with an optional plugin installed. | Documentation only. |
 
-The expected SHA-256 values of the wrapper JAR, font and PNG are recorded in [scripts/verify.py](scripts/verify.py).
+The expected SHA-256 values of the wrapper JAR, font and images are recorded in [scripts/verify.py](scripts/verify.py).
 
 ## Build-time downloads
 

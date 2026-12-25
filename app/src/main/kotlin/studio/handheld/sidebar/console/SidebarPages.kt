@@ -88,6 +88,7 @@ internal fun MonitorSection(modifier:Modifier,onMetrics:()->Unit){
         SideChoice("缩放","hudScale",listOf("小","标准","大"))
         SideDivider()
         SideRange("透明度","hudOpacity","screen")
+        SideChoice("字体颜色","hudColor",listOf("单色","彩色"))
     }
     SidebarGroup {
         SideAction("显示指标","monitor",value=s.metrics.size.toString()+" 项",action=onMetrics)

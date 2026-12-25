@@ -29,7 +29,7 @@ internal class UpdateVerifier(private val app: Context) {
     private val key = CertificateFactory.getInstance("X.509")
         .generateCertificate(signer.toByteArray().inputStream()).publicKey
 
-    fun manifest(raw: ByteArray, channel: Channel, release: Release? = null): VerifiedUpdate {
+    fun manifest(raw: ByteArray, release: Release? = null): VerifiedUpdate {
         ensureUpdate(raw.size in 1..UpdatePolicy.MAX_MANIFEST)
         val envelope = JSONObject(raw.toString(Charsets.UTF_8))
         val payload = UpdatePolicy.verifyPayload(
@@ -38,7 +38,7 @@ internal class UpdateVerifier(private val app: Context) {
         val json = JSONObject(payload.toString(Charsets.UTF_8))
         ensureUpdate(json.getInt("format") == 1 && json.getString("packageName") == app.packageName)
         ensureUpdate(json.getLong("repositoryId") == UpdatePolicy.REPO_ID)
-        ensureUpdate(json.getString("channel") == channel.id, "此版本不属于当前渠道")
+        ensureUpdate(json.getString("channel") == UpdatePolicy.CHANNEL, "仅支持公开发布的版本")
         ensureUpdate(json.getString("file") == UpdatePolicy.APK)
         val update = VerifiedUpdate(
             json.getLong("versionCode"), json.getString("versionName"),

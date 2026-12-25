@@ -1,25 +1,41 @@
+<img src="app/src/main/res/drawable-nodpi/gamestudio_mark.png" width="76" alt="GameStudio icon">
+
 # GameStudio
 
-[中文](README.md) · [Contributing](CONTRIBUTING.md) · [Architecture and tests](docs/development.md)
+**A controller-first dashboard and in-game sidebar for Android handhelds.**
 
-GameStudio is a controller-friendly console and in-game sidebar for Android handhelds. It includes per-game controls, hardware monitoring, recording and a plugin system. Hardware features vary by device and available system services. Four editable sample plugins are included.
+[Download the latest APK](https://github.com/15622162922/GameStudio/releases/latest/download/GameStudio.apk) · [Releases](https://github.com/15622162922/GameStudio/releases) · [Contribute](CONTRIBUTING.md) · [中文](README.md)
 
-The 0.9.0 development preview adds [private and public updates](docs/updates.md) via GitHub Releases. The private channel requires a repository-scoped token on your device. The public channel is anonymous and requires a public release. Users on 0.8.3 need one manual upgrade signed by the original developer. The optional frame generation, upscaling and NPU engine package is **not included**.
+![GameStudio running on an Odin 3 Portal with frame cap, fan, brightness and volume controls](docs/images/overview.png)
 
-## Build
+*This handheld has an optional graphics plugin installed. The public APK includes the host and four community examples. The available controls depend on the device and enabled plugins.*
 
-Use JDK 21, Android SDK Platform 37.0, Build Tools 36.0.0 and a network connection for the first build. Set `ANDROID_HOME` or configure the SDK location in Android Studio.
+## Get started
+
+1. Install [GameStudio.apk](https://github.com/15622162922/GameStudio/releases/latest/download/GameStudio.apk) on **Android 12 or newer, arm64-v8a**. The current interface is in Chinese.
+2. Use **L1 / R1** for pages, the D-pad for focus, **A** to confirm and **B** to return. You can also use touch. Choose 管理 on the overview to pin a plugin control to the fourth slot.
+3. To use the sidebar over a game, enable the GameStudio accessibility service from the permissions screen. Try 呼出侧栏 from the overview. On supported controllers, hold Back for about 0.6 seconds. Browsing the dashboard requires no accessibility grant.
+4. Select the download icon and 检查更新 to check GitHub Releases. No account or token is required. Android asks before installation.
+
+Coming from a preview build? Install the official APK manually once. If Android reports a signature conflict, keep your installation and data. See the [migration and verification guide](docs/updates.md).
+
+## Features and limits
+
+- Select a global or per-app frame cap. Fan modes and temperature curves depend on compatible hardware. The CPU, GPU and power-limit controls are previews.
+- Choose monitoring metrics, six positions, three sizes and a transparent background. Missing measurements appear as a dash.
+- Configure buttons, macros, lighting and vibration where supported. Open the recording controls from the sidebar and the video library from the toolbar. Screen sharing requires system confirmation.
+- Import trusted plugins in the plugin center. The graphics engine, models and vendor drivers are separate and are excluded from the repository and official APK.
+
+## Build and contribute
+
+Use JDK 21, Android SDK Platform 37.0 and Build Tools 36.0.0. Set `ANDROID_HOME`, then run the following from the repository root. On Windows use `.\gradlew.bat` in place of `./gradlew`.
 
 ```sh
 ./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
 
-On Windows run `.\gradlew.bat` with the same tasks. The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. Use a disposable Android 15 x86_64 emulator or an arm64 test device. A local debug build cannot replace an installation signed by a different developer.
+Install `app/build/outputs/apk/debug/app-debug.apk` on a disposable Android 15 x86_64 emulator. Debug builds use a separate signing key.
 
-You can skip the initial permission guide. The in-game shortcut requires the accessibility service to receive key events and identify the foreground app. Recording asks for screen sharing separately.
+Issues and contributions are welcome in English or Chinese. Include the device, Android version, input method, expected result, observed behavior and what you tested. Redact personal information. For UI changes, show how focus moves and returns. For new dependencies, include source and license details.
 
-## First contribution
-
-Try a controller navigation improvement, a [sample plugin](docs/plugins.md), or a [device report](docs/design-and-devices.md). Include test steps, observed behavior and any hardware limits. English and Chinese contributions are welcome.
-
-Project code uses [Apache-2.0](LICENSE). See [third-party notices](THIRD_PARTY.md) and [security reporting](SECURITY.md).
+[Development](docs/development.md) · [Build a plugin](docs/plugins.md) · [Device support](docs/design-and-devices.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE) · [Third-party notices](THIRD_PARTY.md)

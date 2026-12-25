@@ -9,7 +9,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,12 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,7 +35,7 @@ class UpdateActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ObsidianTheme { DesignSurface { Screen() } } }
+        setContent { ObsidianTheme { DesignSurface { StudioSky(); Screen() } } }
         window.insetsController?.apply {
             hide(WindowInsets.Type.systemBars())
             systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -58,6 +53,8 @@ class UpdateActivity : ComponentActivity() {
         super.onPause()
     }
 
+    // Activity's public dispatch hook. AndroidX marks its compatibility override as restricted.
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_B || event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
             if (event.action == KeyEvent.ACTION_UP) finish()
@@ -81,7 +78,6 @@ class UpdateActivity : ComponentActivity() {
     @Composable
     private fun Screen() {
         val state = updates
-        var editing by remember { mutableStateOf(false) }
         val first = remember { FocusRequester() }
         val view = LocalView.current
         LaunchedEffect(Unit) {
@@ -101,32 +97,14 @@ class UpdateActivity : ComponentActivity() {
             Spacer(Modifier.height(32.dp))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.width(408.dp).fillMaxHeight().glass().padding(28.dp)) {
-                    TextLine("更新渠道", 19, bold = true)
+                    TextLine("公开发行版", 21, bold = true)
                     Spacer(Modifier.height(20.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Channel.entries.forEach { mode ->
-                            val selected = state.channel == mode
-                            val modifier = Modifier.weight(1f).height(48.dp).glass()
-                            CButton(mode.title, if (mode == Channel.PRIVATE) modifier.focusRequester(first) else modifier,
-                                selected = selected, enabled = !state.busy || selected, tag = "渠道${mode.id}") {
-                                state.select(mode)
-                            }
-                        }
-                    }
+                    TextLine("GitHub Releases", 17, Cyan)
+                    Hint("直接获取 GameStudio 的最新正式版，无需登录 GitHub。")
+                    HorizontalDivider(color = Color(0xff344660))
                     Spacer(Modifier.height(20.dp))
-                    if (state.channel == Channel.PRIVATE) {
-                        TextLine(if (state.authorized) "本机已保存令牌" else "等待本机授权", 16, Cyan)
-                        Hint("仅授权 GameStudio 仓库的内容读取权限。令牌加密保存在本机，可随时移除。")
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            CButton(if (state.authorized) "更换令牌" else "设置令牌",
-                                Modifier.height(44.dp).glass(), enabled = !state.busy) { editing = true }
-                            if (state.authorized) CButton("移除授权", Modifier.height(44.dp).glass(),
-                                enabled = !state.busy) { state.setAuthorization(null) }
-                        }
-                    } else {
-                        TextLine("匿名访问", 16, Cyan)
-                        Hint("仅访问公开的 GitHub Releases。此渠道不会使用已保存的令牌。仓库仍为私有时，请切回私有渠道。")
-                    }
+                    TextLine("安装前检查", 17, bold = true)
+                    Hint("请先停止录屏、超分和补帧。安装前会校验清单签名、安装包摘要和应用签名。")
                     Spacer(Modifier.weight(1f))
                     HorizontalDivider(color = Color(0xff283341))
                     Spacer(Modifier.height(14.dp))
@@ -134,15 +112,15 @@ class UpdateActivity : ComponentActivity() {
                         TextLine("启动时检查", 16)
                         Spacer(Modifier.weight(1f))
                         CButton(if (state.automatic) "已开启" else "已关闭",
-                            Modifier.width(92.dp).height(38.dp).glass(), selected = state.automatic, tag = "自动检查") {
+                            Modifier.width(92.dp).height(38.dp).glass().focusRequester(first), selected = state.automatic, tag = "自动检查") {
                             state.setAutomaticCheck(!state.automatic)
                         }
                     }
-                    Hint("每个渠道每 24 小时最多自动检查一次。发现新版本时在控制台提示。")
+                    Hint("每 24 小时最多自动检查一次。发现新版本时在控制台提示。")
                 }
                 Column(Modifier.weight(1f).fillMaxHeight().glass().padding(32.dp)) {
                     val info = state.update
-                    TextLine("GitHub Releases   /   ${state.channel.title}渠道", 15, Cyan)
+                    TextLine("GameStudio   /   正式版", 15, Cyan)
                     Spacer(Modifier.height(18.dp))
                     TextLine(if (info == null) "当前版本  ${BuildConfig.VERSION_NAME}" else "新版本  ${info.versionName}",
                         28, bold = true)
@@ -155,7 +133,7 @@ class UpdateActivity : ComponentActivity() {
                             TextLine("更新说明    ·    $size    ·    ${info.abi}", 16, bold = true)
                             Hint(info.notes.ifBlank { "此版本未提供详细说明。" })
                         } else {
-                            Hint("检查更新后可查看版本说明和下载大小。安装前会验证来源与应用签名，并由 Android 请求确认。")
+                            Hint("检查更新后可以查看版本说明和下载大小。下载完成后，由你在 Android 安装页面确认。")
                         }
                     }
                     if (state.progress >= 0) {
@@ -165,14 +143,14 @@ class UpdateActivity : ComponentActivity() {
                     val status = when {
                         state.progress >= 0 -> if (state.progress == 100) "正在校验安装包" else "正在下载  ${state.progress}%"
                         else -> state.message.ifBlank {
-                            if (state.canCheck) "可手动检查新版本" else "请先设置只读令牌"
+                            "可手动检查新版本"
                         }
                     }
                     Text(status, color = Cyan, fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.testTag("更新状态"))
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         val button = Modifier.height(48.dp).glass()
-                        CButton("检查更新", button, selected = info == null, enabled = state.canCheck && !state.busy,
+                        CButton("检查更新", button, selected = info == null, enabled = !state.busy,
                             onClick = state::check)
                         when {
                             state.progress >= 0 -> CButton("取消下载", button, onClick = state::cancel)
@@ -189,10 +167,6 @@ class UpdateActivity : ComponentActivity() {
             Spacer(Modifier.height(20.dp))
             TextLine("A  选择      B  返回      方向键  移动焦点", 14, Muted)
         }
-        if (editing) TokenDialog({ editing = false }) {
-            state.setAuthorization(it)
-            editing = false
-        }
     }
 }
 
@@ -200,30 +174,4 @@ class UpdateActivity : ComponentActivity() {
 private fun Hint(value: String) {
     Text(value, color = Muted, fontSize = 16.sp, lineHeight = 24.sp,
         modifier = Modifier.padding(top = 10.dp, bottom = 18.dp))
-}
-
-@Composable
-private fun TokenDialog(close: () -> Unit, save: (String) -> Unit) {
-    // Deliberately excluded from saved instance state. No prefill from the credential vault.
-    var input by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = close,
-        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("私有渠道授权") },
-        text = {
-            Column {
-                Text("在 GitHub 创建仅限 GameStudio 的精细化令牌，Contents 选择 Read-only。", color = Muted)
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = input, onValueChange = { input = it.take(256) },
-                    singleLine = true, label = { Text("GitHub 只读令牌") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth().testTag("更新令牌")
-                )
-            }
-        },
-        confirmButton = { TextButton(onClick = { save(input) }, enabled = input.isNotBlank()) { Text("加密保存") } },
-        dismissButton = { TextButton(onClick = close) { Text("取消") } }
-    )
 }

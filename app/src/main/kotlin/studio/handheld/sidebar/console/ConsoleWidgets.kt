@@ -32,12 +32,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import kotlin.math.*
 
-val Ink = Color(0xffe1edf7)
-val Muted = Color(0xff8fa5b9)
-val Cyan = Color(0xff80dcf9)
-val Dim = Color(0xff587188)
-val Glass = Brush.verticalGradient(listOf(Color(0xff161d29), Color(0xff0e131c)))
-val Edge = Color.White.copy(alpha = .07f)
+val Ink = Color(0xfff2f7ff)
+val Muted = Color(0xffbed0e6)
+val Cyan = Color(0xffc7e7ff)
+val Dim = Color(0xff899eb7)
+val Glass = Brush.linearGradient(listOf(Color(0xbf233e5e), Color(0xcb102139)))
+val Edge = Color.White.copy(alpha = .14f)
 val LocalStore = staticCompositionLocalOf<UiStore> { error("UiStore missing") }
 val LocalContentEntry = staticCompositionLocalOf<FocusRequester?> { null }
 
@@ -86,7 +86,14 @@ fun TextLine(
 fun Glyph(name: String, modifier: Modifier = Modifier, size: Int = 22, color: Color = Muted) {
     val icon =
         when (name) {
-            "home" -> Icons.Outlined.Dashboard
+            "home" -> Icons.Outlined.GridView
+            "gear" -> Icons.Outlined.Settings
+            "download" -> Icons.Outlined.FileDownload
+            "expand" -> Icons.Outlined.Fullscreen
+            "collapse" -> Icons.Outlined.FullscreenExit
+            "usb" -> Icons.Outlined.Usb
+            "pin" -> Icons.Outlined.PushPin
+            "temp" -> Icons.Outlined.Thermostat
             "performance" -> Icons.Outlined.Speed
             "monitor",
             "hud" -> Icons.Outlined.ShowChart
@@ -150,9 +157,9 @@ fun Badge(text: String, good: Boolean = false) {
 }
 
 fun Modifier.glass() =
-    clip(RoundedCornerShape(9.dp))
+    clip(RoundedCornerShape(17.dp))
         .background(Glass)
-        .border(1.dp, Edge, RoundedCornerShape(9.dp))
+        .border(1.dp, Edge, RoundedCornerShape(17.dp))
         .drawBehind {
             drawLine(
                 Color.White.copy(.065f),
@@ -169,11 +176,14 @@ fun GlassPanel(
     modifier: Modifier = Modifier,
     aside: @Composable RowScope.() -> Unit = {},
     navigationId:String=title,
+    plain:Boolean=false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val navigation=rememberColumnNavigation(navigationId)
     CompositionLocalProvider(LocalColumnNavigation provides navigation) {
-    Column(modifier.cardBounds(navigation).testTag("列:$title").glass().padding(18.dp).focusGroup()) {
+    Column(modifier.cardBounds(navigation).testTag("列:$title")
+        .then(if(plain)Modifier else Modifier.glass())
+        .padding(if(plain)12.dp else 18.dp).focusGroup()) {
         if (title.isNotEmpty()) {
             Row(
                 Modifier.fillMaxWidth().height(28.dp),
@@ -183,7 +193,7 @@ fun GlassPanel(
                     Glyph(icon, size = 20)
                     Spacer(Modifier.width(10.dp))
                 }
-                TextLine(title, 18, bold = true)
+                TextLine(title, 20, bold = true)
                 Spacer(Modifier.weight(1f))
                 aside()
             }
@@ -212,8 +222,8 @@ fun CButton(
     var focused by remember { mutableStateOf(false) }
     val bg =
         when {
-            focused -> Color(0xff244154)
-            selected -> Color(0xff233545)
+            focused -> Color(0xff38536c)
+            selected -> Color(0xff354e67)
             else -> Color.Transparent
         }
     Row(
@@ -251,7 +261,7 @@ fun CButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null && icon != "right") {
-            Glyph(icon, size = 18, color = if (enabled) Cyan else Dim)
+            Glyph(icon, size = if(text.isEmpty())22 else 18, color = if (enabled) Cyan else Dim)
             if (text.isNotEmpty()) Spacer(Modifier.width(7.dp))
         }
         if (text.isNotEmpty())
@@ -289,7 +299,7 @@ fun Segments(
     var focused by remember{mutableStateOf(false)}
     val editing=candidate>=0
     val available=enabled && options.isNotEmpty()
-    val shell=RoundedCornerShape(if(compact)10.dp else 7.dp)
+    val shell=RoundedCornerShape(if(compact)10.dp else 24.dp)
     val showFocus=!compact || !LocalSidebarTouch.current
     fun finish(){session?.finish(owner);candidate=-1}
     DisposableEffect(session,options,available){onDispose{finish()}}
@@ -319,19 +329,19 @@ fun Segments(
                 }
                 else->false
             }
-        }.focusable(available).clip(shell).background(Color(0xff080c12))
-        .border(1.5.dp,if(showFocus&&focused&&!editing)Cyan else Color.Transparent,shell)
+        }.focusable(available).clip(shell).background(Color(0x80051529))
+        .border(1.5.dp,if(showFocus&&focused&&!editing)Cyan else Edge,shell)
         .padding(if(compact)4.dp else 3.dp),
         horizontalArrangement=Arrangement.spacedBy(if(compact)1.dp else 3.dp)){
         options.forEachIndexed{i,v->
             val picked=v==value
             val pending=candidate==i
-            val radius=RoundedCornerShape(if(compact)7.dp else 5.dp)
+            val radius=RoundedCornerShape(if(compact)7.dp else 22.dp)
             Box(Modifier.weight(1f).fillMaxHeight().focusProperties{canFocus=false}
                 .testTag(if(compact)"$label$v" else "$label $v").semantics{selected=picked}
                 .clip(radius).background(when{
                     picked && compact && available -> Color(0xff83dbf7)
-                    picked -> Color(0xff203344)
+                    picked -> Color(0x474f8dbb)
                     pending && compact -> Color(0xff183644)
                     else -> Color.Transparent
                 })
@@ -339,7 +349,7 @@ fun Segments(
                 .clickable(enabled=available){finish();trigger.requestFocus();if(v!=value)change(v)},
                 contentAlignment=Alignment.Center){
                 TextLine(if(label=="加速节点")v.substringBefore(" ") else v,if(compact && options.size<5)16 else 15,
-                    if(!available)Dim else if(compact && picked)Color(0xff07222e) else if(picked||pending)Cyan else Muted,bold=picked,exactSize=true)
+                    if(!available)Dim else if(compact && picked)Color(0xff07222e) else if(picked||pending)Ink else Muted,bold=picked,exactSize=true)
             }
         }
     }
@@ -569,7 +579,7 @@ fun RangeControl(
                 return@Canvas
             }
             drawLine(
-                Color(0xff060b12),
+                Color(0xff546981),
                 Offset(start, y),
                 Offset(end, y),
                 4.dp.toPx(),
@@ -583,14 +593,8 @@ fun RangeControl(
                 StrokeCap.Round,
             )
             val x = start + (end - start) * ratio
-            if (focused)
-                drawRoundRect(
-                    Cyan.copy(if (editing) .35f else .16f),
-                    cornerRadius = CornerRadius(5.dp.toPx()),
-                    style = Stroke(1.5.dp.toPx()),
-                )
-            if(editing)drawCircle(Cyan.copy(.32f),12.dp.toPx(),Offset(x,y))
-            drawCircle(if(editing)Cyan else if (enabled) Ink else Dim, (if(editing)8.dp else 6.dp).toPx(), Offset(x, y))
+            if(focused)drawCircle(Cyan.copy(if(editing).31f else .18f),14.dp.toPx(),Offset(x,y))
+            drawCircle(if(enabled) Ink else Dim, (if(editing)10.dp else if(focused)9.dp else 7.dp).toPx(),Offset(x,y))
         }
         if (showValue)
             TextLine("${value.toInt()}$unit", 13, Muted, Modifier.widthIn(min = 43.dp), mono = true)

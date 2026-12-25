@@ -19,7 +19,7 @@ class Stage3AUiTest {
  private val inst=InstrumentationRegistry.getInstrumentation()
  private fun shot(name:String){ui.waitForIdle();SystemClock.sleep(350);inst.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().also{b->File(ui.activity.getExternalFilesDir(null),"s3a-$name.png").outputStream().use{b.compress(Bitmap.CompressFormat.PNG,100,it)};b.recycle()}}
  @Test fun videoColumnAndLibrary(){
-  ui.runOnIdle{val s=UiStore.get(ui.activity);s.openPage("extensions");s.extensionTab=1;s.dialog=null;RecorderSession.configure(JSONObject().put("resolution","720p").put("fps",30).put("codec","H.264").put("bitrateMbps",16))}
+  ui.runOnIdle{val s=UiStore.get(ui.activity);s.openRecording();s.dialog=null;RecorderSession.configure(JSONObject().put("resolution","720p").put("fps",30).put("codec","H.264").put("bitrateMbps",16))}
   ui.waitForIdle();ui.onNodeWithTag("画面来源 原始").performSemanticsAction(SemanticsActions.RequestFocus){it()}
   val left=ui.onNodeWithTag("列:视频参数").fetchSemanticsNode().boundsInRoot
   for(i in 0..5){inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN);ui.waitForIdle();val nodes=ui.onAllNodes(isFocused()).fetchSemanticsNodes();assertTrue(nodes.isNotEmpty());nodes.forEach{assertTrue("Crossed video column: ${it.boundsInRoot}",it.boundsInRoot.center.x<left.right)}}
@@ -30,7 +30,7 @@ class Stage3AUiTest {
  @Test fun deleteSpecifiedTestFileWithController(){
   val name=InstrumentationRegistry.getArguments().getString("deleteFileName")
   Assume.assumeTrue(name!=null&&name.startsWith("Odin_20261212_"))
-  ui.runOnIdle{val s=UiStore.get(ui.activity);s.openPage("extensions");s.extensionTab=1;s.invoke("recorder","listFiles");s.dialog="library"}
+  ui.runOnIdle{val s=UiStore.get(ui.activity);s.openRecording();s.invoke("recorder","listFiles");s.dialog="library"}
   ui.waitUntil(5000){UiStore.get(ui.activity).recordings.any{it.optString("name")==name}}
   ui.onNodeWithTag("删除 $name").performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus){it()}
   inst.sendKeyDownUpSync(KeyEvent.KEYCODE_BUTTON_A);ui.waitForIdle();ui.onNodeWithText("确认删除").assertExists()

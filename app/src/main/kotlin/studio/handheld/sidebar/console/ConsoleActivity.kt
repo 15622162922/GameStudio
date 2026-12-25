@@ -28,6 +28,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import studio.handheld.sidebar.R
 import studio.handheld.sidebar.SidebarService
 import studio.handheld.sidebar.plugins.*
@@ -58,7 +60,7 @@ class ConsoleActivity : ComponentActivity() {
         if(savedInstanceState?.containsKey("consolePage")==true){
             store.page=store.pageIds.indexOf(savedInstanceState.getString("consolePage")).coerceAtLeast(0)
             store.periphTab=savedInstanceState.getInt("peripherals")
-            store.extensionTab=savedInstanceState.getInt("enhancement")
+            store.recordingSettings=savedInstanceState.getBoolean("recordingSettings")
             store.pluginTab=savedInstanceState.getInt("plugins")
             store.showRegisteredCards=savedInstanceState.getBoolean("cards")
             store.macroPage=savedInstanceState.getBoolean("macroPage")
@@ -88,7 +90,7 @@ class ConsoleActivity : ComponentActivity() {
         if(store.dialog=="service")outState.putString("accessPrompt",access.prompt.name)
         outState.putString("consolePage",store.activeId)
         outState.putInt("peripherals",store.periphTab)
-        outState.putInt("enhancement",store.extensionTab)
+        outState.putBoolean("recordingSettings",store.recordingSettings)
         outState.putInt("plugins",store.pluginTab)
         outState.putBoolean("cards",store.showRegisteredCards)
         outState.putBoolean("macroPage",store.macroPage)
@@ -109,13 +111,15 @@ class ConsoleActivity : ComponentActivity() {
         val tab=intent.getIntExtra("tab",0)
         if(intent.hasExtra("page")){
             val old=intent.getIntExtra("page",0)
-            if(old==4 && tab==1){store.extensionTab=1;store.openPage("extensions")}
-            else store.goTo(old)
+            when {
+                old in 4..5 && tab==1 -> store.openRecording()
+                old==1 && tab==1 -> store.openPage("cooling")
+                else -> store.goTo(old)
+            }
         }
         if(intent.hasExtra("tab"))when(store.activeId){
             "peripherals"->store.periphTab=tab.coerceIn(0,3)
-            "extensions"->store.extensionTab=tab.coerceIn(0,1)
-            "plugins"->store.pluginTab=tab.coerceIn(0,1)
+            "plugins"->if(intent.getIntExtra("page",6)==6)store.pluginTab=tab.coerceIn(0,1)
         }
         if (intent.getBooleanExtra("previewOverlay", false)) {
             val service = SidebarService.instance
@@ -302,8 +306,9 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
     val pages=routes.map{it.title}
     val icons=routes.map{it.icon}
     val active=routes[s.page]
-    val categories=when(active.key){
-        "performance"->setOf("performance","cooling")
+    val categories=if(s.recordingSettings)null else when(active.key){
+        "performance"->setOf("performance")
+        "cooling"->setOf("cooling")
         "monitor"->setOf("monitoring")
         "peripherals"->setOf("peripherals","input")
         else->active.def?.optString("category")?.takeIf { category ->
@@ -322,7 +327,8 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
     var scopeRequested by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val updates = remember(context) { UpdateController.get(context) }
-    val toolbarRequests = remember { List(4) { FocusRequester() } }
+    var immersive by remember { mutableStateOf(true) }
+    val toolbarRequests = remember { List(6) { FocusRequester() } }
     fun leaveToolbar() {
         if(view.isInTouchMode)view.requestFocusFromTouch()
         session.rail()
@@ -351,6 +357,19 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
         }else if(next in s.pageIds.indices)s.page=next
     }
     val board=rememberBoard(session,s.routeKey){leaveToolbar()}
+    // Right may arrive in the same frame as the toolbar click or shoulder key.
+    // Only the new page should receive focus once its controls have been laid out.
+    var pendingEntry by remember { mutableStateOf<String?>(null) }
+    fun enterPage() {
+        if (board.route == s.routeKey) board.enter(contentEntry)
+        else pendingEntry = s.routeKey
+    }
+    LaunchedEffect(board, pendingEntry) {
+        val target = pendingEntry ?: return@LaunchedEffect
+        withFrameNanos {}
+        if (board.route == target && s.routeKey == target && navFocused) board.enter(contentEntry)
+        pendingEntry = null
+    }
     val header=remember{FocusRequester()}
     SideEffect{board.header=header.takeIf{categories!=null}}
     DisposableEffect(session,keys){
@@ -362,15 +381,19 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
         onDispose{if(s.navigatePage===navigate){s.navigatePage=null;s.restoreConsoleFocus=null}}
     }
     DisposableEffect(s.page){onDispose{s.cancelVibration()}}
-    val glow =
-        when (s.text("preset")) {
-            "省电" -> Color(0x1934d399)
-            "性能" -> Color(0x1ffb923c)
-            else -> Color(0x1c38bdf8)
+    StudioSky()
+    Box(Modifier.width(234.dp).fillMaxHeight().background(Color(0xc5050e1a)))
+    if (s.recordingSettings) {
+        DisposableEffect(Unit) {
+            session.returnDetail={ s.recordingSettings=false; leaveToolbar() }
+            onDispose { session.returnDetail=null }
         }
+    }
+    LaunchedEffect(s.recordingSettings) {
+        if(s.recordingSettings && !session.inContent) leaveToolbar()
+    }
     Column(
         Modifier.fillMaxSize()
-            .padding(top = 16.dp)
             .onPreviewKeyEvent { e ->
                 s.shoulder(e.nativeKeyEvent)
             }
@@ -386,37 +409,25 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
                     true
                 } else false
             }
-            .background(Brush.radialGradient(listOf(glow, Color.Transparent), radius = 1000f))
+
     ) {
         Row(Modifier.weight(1f)) {
             Column(
-                Modifier.width(208.dp)
-                    .fillMaxHeight()
-                    .background(Color(0xff0a0e15))
-                    .padding(horizontal = 14.dp)
+                Modifier.width(234.dp).fillMaxHeight()
             ) {
                 Row(
-                    Modifier.height(75.dp).padding(start = 14.dp),
+                    Modifier.height(80.dp).padding(start = 25.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Image(painterResource(R.drawable.gamestudio_mark), null, Modifier.size(34.dp))
-                    TextLine(stringResource(R.string.app_name), 21, bold = true)
+                    TextLine(stringResource(R.string.app_name), 23, bold = true)
                 }
-                TextLine(if (s.deviceName.length > 18) s.androidVersion else s.deviceName.uppercase(),
-                    10, Dim, Modifier.padding(start = 14.dp, bottom = 28.dp))
+                Spacer(Modifier.height(22.dp))
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
-                pages.forEachIndexed { i, name ->
-                    Row(
-                        Modifier.fillMaxWidth().height(55.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (s.page == i) Box(Modifier.width(2.dp).height(27.dp).background(Cyan))
-                        else Spacer(Modifier.width(2.dp))
-                        CButton(
-                            name,
-                            Modifier.weight(1f)
-                                .focusRequester(navRequests[i])
+                pages.forEachIndexed { i,name ->
+                    RailEntry(name,icons[i],s.page==i, Modifier.fillMaxWidth().height(if(pages.size>7)58.dp else 65.dp)
+                        .focusRequester(navRequests[i])
                                 .onFocusChanged {
                                     if(it.isFocused){
                                         focusedRail=i
@@ -438,35 +449,27 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
                                                 true
                                             }
                                             KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                                                board.enter(contentEntry)
+                                                enterPage()
                                                 true
                                             }
                                             else -> false
                                         }
                                 }
-                                .height(48.dp),
-                            s.page == i,
-                            icon = icons[i],
-                            tag = "导航$name",
-                            alignStart = true,
-                            focusBorder = false,
-                            padding = 18,
-                        ) {
-                            if(navFocused && focusedRail==i && s.page==i && !view.isInTouchMode)board.enter(contentEntry) else selectPage(i)
-                        }
+                    ) {
+                        if(navFocused && focusedRail==i && s.page==i && !view.isInTouchMode)
+                            enterPage()
+                        else selectPage(i)
                     }
                 }
                 }
-                TextLine(
-                    if (s.serviceReady) "●  侧栏服务已连接" else if(sidebarDisconnected) "●  侧栏连接中断" else "●  侧栏待启用",
-                    11,
-                    Dim,
-                    Modifier.padding(12.dp, 20.dp),
-                )
+                if(s.recordingSettings) CButton("返回控制台",Modifier.padding(20.dp), icon="left"){
+                    s.recordingSettings=false
+                    leaveToolbar()
+                }
             }
-            Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 30.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 26.dp)) {
                 Row(
-                    Modifier.height(64.dp).fillMaxWidth().onPreviewKeyEvent { e ->
+                    Modifier.height(78.dp).fillMaxWidth().onPreviewKeyEvent { e ->
                         if (scopeRequested && s.dialog == null && e.type == KeyEventType.KeyDown &&
                             e.nativeKeyEvent.keyCode in listOf(KeyEvent.KEYCODE_DPAD_DOWN,
                                 KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_B)) {
@@ -476,6 +479,8 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
                     },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    TextLine(if(s.recordingSettings)"屏幕录制" else pages[s.page],28,Ink,Modifier.weight(1f),true)
+                    if(s.independent) TextLine(s.currentApp.take(18),12,Muted,Modifier.widthIn(max=165.dp).padding(end=10.dp))
                     SelectControl(
                         "配置作用域",
                         if(s.independent)listOf("全局", "当前应用", "恢复使用全局")else listOf("全局", "当前应用"),
@@ -484,45 +489,47 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
                         toolbarItem(0).width(110.dp),
                         allowFocus = scopeRequested,
                     )
-                    Spacer(Modifier.width(14.dp))
-                    CButton(s.channelText,toolbarItem(1).glass(),fontSize=13,tag="顶部辅助"){s.dialog="channel"}
-                    Spacer(Modifier.width(8.dp))
-                    CButton("侧栏与权限",toolbarItem(2).glass(),icon="settings",fontSize=13,tag="顶部权限"){s.dialog="service"}
-                    Spacer(Modifier.width(8.dp))
-                    CButton(if (updates.badge) "● 有新版本" else "版本更新", toolbarItem(3).glass(),
-                        selected = updates.badge, fontSize = 13, tag = "顶部更新") {
-                        context.startActivity(Intent(context, UpdateActivity::class.java))
+                    @Composable fun tool(index:Int, title:String, icon:String, marked:Boolean=false, run:()->Unit){
+                        Box{
+                            CButton(modifier=toolbarItem(index).size(45.dp).semantics{contentDescription=title},
+                                icon=icon,tag=title,padding=4,onClick=run)
+                            if(marked) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(7.dp)
+                                .background(if(icon=="video")Color(0xffff9687) else Color(0xff85e4ff),androidx.compose.foundation.shape.CircleShape))
+                        }
                     }
-                    if(s.independent)TextLine(s.currentApp.take(22),12,Muted,Modifier.widthIn(max=235.dp).padding(start=8.dp))
-                    Spacer(Modifier.weight(1f))
+                    tool(1,"顶部辅助","usb"){s.dialog="channel"}
+                    tool(2,"顶部权限","gear"){s.dialog="service"}
+                    tool(3,"顶部更新","download",updates.badge){
+                        context.startActivity(Intent(context,UpdateActivity::class.java))
+                    }
+                    tool(4,"录制设置","video",s.recordBusy){s.openRecording()}
+                    tool(5,"全屏",if(immersive)"expand" else "collapse"){
+                        val bars=(context as? ComponentActivity)?.window?.insetsController
+                        if(immersive)bars?.show(WindowInsets.Type.systemBars()) else bars?.hide(WindowInsets.Type.systemBars())
+                        immersive=!immersive
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Box(Modifier.size(1.dp,24.dp).background(Edge))
+                    Spacer(Modifier.width(16.dp))
+                    Box(Modifier.size(7.dp).background(if(s.serviceReady)Color(0xff86e3cd) else Dim,androidx.compose.foundation.shape.CircleShape))
+                    TextLine(if(s.serviceReady)"侧栏已连接" else if(sidebarDisconnected)"侧栏连接中断" else "侧栏待启用",13,Muted,Modifier.padding(start=7.dp,end=13.dp),exactSize=true)
                     Glyph(if(!s.liveReady("wifi"))"wifiUnavailable"else if(!s.on("wifi"))"wifiOff"else"wifi", size = 18,color=if(s.wifiStatus !in listOf("通道不可用","已关闭","未连接","切换中"))Cyan else Dim)
                     Spacer(Modifier.width(15.dp))
                     TextLine("${s.battery.coerceAtLeast(0)}%", 12, Muted)
                     Spacer(Modifier.width(10.dp))
                     Glyph("battery", size = 23)
                 }
-                Row(Modifier.height(56.dp).fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    TextLine(pages[s.page], 28, bold = true)
-                    if(active.key=="peripherals" && s.periphTab!=3 && !s.showRegisteredCards){Spacer(Modifier.width(12.dp));Badge("原厂外设")}
-                    if (categories!=null) {
-                        Spacer(Modifier.weight(1f))
-                        CButton(if(s.showRegisteredCards) "工作台" else "插件卡片",
-                            Modifier.focusRequester(header).onPreviewKeyEvent{e->
-                                if(e.type!=KeyEventType.KeyDown)false else when(e.nativeKeyEvent.keyCode){
-                                    KeyEvent.KEYCODE_DPAD_DOWN->{board.enter(contentEntry);true}
-                                    KeyEvent.KEYCODE_DPAD_LEFT->{leaveToolbar();true}
-                                    else->false
-                                }
-                            }) { s.showRegisteredCards = !s.showRegisteredCards }
-                    }
-                    if (active.key == "plugins") {
-                        Spacer(Modifier.width(16.dp))
-                        Badge("${s.runtime.packages.count{it.enabled}} 已启用")
-                    }
-                }
+                if(categories!=null && s.runtime.packages.any{p -> p.enabled && p.id!="official.core" &&
+                    p.manifest.array("consoleCards").objects().any{it.optString("category") in categories}}){
+                    CButton(if(s.showRegisteredCards)"工作台" else "插件卡片",
+                        Modifier.align(Alignment.End).focusRequester(header).onPreviewKeyEvent { e ->
+                            if(e.type==KeyEventType.KeyDown && e.nativeKeyEvent.keyCode==KeyEvent.KEYCODE_DPAD_DOWN){board.enter(contentEntry);true}
+                            else false
+                        }){s.showRegisteredCards=!s.showRegisteredCards}
+                }else SideEffect { board.header=null }
                 Box(
                     Modifier.weight(1f)
-                        .padding(bottom = 16.dp)
+                        .padding(bottom = 12.dp)
                         .focusProperties {
                             exit = { direction ->
                                 if (direction == FocusDirection.Left) navRequests[s.page]
@@ -541,25 +548,26 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
                         }
                 ) {
                     CompositionLocalProvider(LocalContentEntry provides contentEntry, LocalColumnBoard provides board) {
-                        if(s.showRegisteredCards && categories!=null) RegisteredCards(categories)
+                        SlidePage(s.page,active.key) {
+                        if(s.recordingSettings) RecordingWorkspace()
+                        else if(s.showRegisteredCards && categories!=null) RegisteredCards(categories)
                         else key(active.key){when(active.key) {
                             "home" -> HomePage(openSidebar)
                             "performance" -> PerformancePage()
                             "monitor" -> MonitoringPage()
                             "peripherals" -> PeripheralsPage()
-                            "extensions" -> ExtensionWorkspace()
+                            "cooling" -> CoolingPage()
                             "plugins" -> PackageCenter(openSidebar)
                             else -> ContributedPage(active)
                         }}
+                        }
                     }
                 }
             }
         }
         Row(
             Modifier.fillMaxWidth()
-                .height(56.dp)
-                .background(Color(0xff0a1019))
-                .padding(horizontal = 28.dp),
+                .height(64.dp).padding(start=260.dp,end=28.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -572,8 +580,11 @@ fun ConsoleApp(openSidebar: () -> Unit, leaveConsole: () -> Unit = {}, sidebarDi
                 PadHint("A","完成")
                 PadHint("B","返回")
             }else{
-                if(session.edit==null)PadHint("Y","侧栏")
-                ControlHints(session,navFocused)
+                if(s.recordBusy) TextLine("●  录制中",14,Color(0xffffb3ac))
+                Spacer(Modifier.weight(1f))
+                if(session.edit==null) ShoulderHints("切换页签",true)
+                PadHint("A",if(session.edit!=null)"应用" else "确认",true)
+                PadHint("B",if(session.edit!=null)"取消" else "返回",true)
             }
         }
     }

@@ -18,20 +18,6 @@ import studio.handheld.sidebar.plugins.*
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun ExtensionWorkspace(){
-    val s=LocalStore.current
-    val legacy=s.runtime.consolePages.none { it.def?.optString("category")=="enhancement" }
-    Column(Modifier.fillMaxSize()){
-        Tabs(listOf("插件卡片","屏幕录制"),s.extensionTab){s.extensionTab=it}
-        Spacer(Modifier.height(14.dp))
-        Box(Modifier.weight(1f)){
-            if(s.extensionTab==1) RecordingWorkspace()
-            else RegisteredCards(if(legacy)setOf("extensions","tools","enhancement")else setOf("extensions","tools"),excludeRecording=true)
-        }
-    }
-}
-
-@Composable
 fun ContributedPage(page:PageSpec){
     val s=LocalStore.current
     val def=page.def?:return
@@ -207,7 +193,9 @@ fun RecordingWorkspace() {
                     )
                     .forEach { (label, key, options) ->
                         ControlRow(label, height = 48) {
-                            Choice(key, options, Modifier.weight(1f), label, options.size>1 && (key=="recordSource" || !s.recordBusy))
+                            val target = if (key == "resolution" && !s.recordBusy)
+                                Modifier.weight(1f).contentEntry() else Modifier.weight(1f)
+                            Choice(key, options, target, label, options.size>1 && (key=="recordSource" || !s.recordBusy))
                         }
                     }
                 val capture = s.recorder.optJSONObject("capture")

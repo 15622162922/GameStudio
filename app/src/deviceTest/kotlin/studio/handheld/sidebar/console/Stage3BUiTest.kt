@@ -27,15 +27,15 @@ class Stage3BUiTest{
  @After fun cleanup(){ui.runOnIdle{SidebarService.instance?.let{if(it.isPanelVisible)it.toggleConsole()};s.runtime.restoreSidebar();s.page=0}}
  @Test fun workspacesAndFocus(){
   ui.runOnIdle{s.page=0};shot("01-overview")
-  ui.runOnIdle{s.page=3;s.periphTab=0};shot("02-rgb")
+  ui.runOnIdle{s.openPage("peripherals");s.periphTab=0};shot("02-rgb")
   ui.runOnIdle{s.periphTab=1};shot("03-display-color")
   ui.runOnIdle{s.periphTab=2};shot("04-input")
   ui.runOnIdle{s.periphTab=3};shot("05-haptics")
-  ui.runOnIdle{s.goTo(4);s.extensionTab=0};shot("06-enhancement")
+  ui.runOnIdle{s.goTo(4);s.recordingSettings=false};shot("06-enhancement")
   ui.onNodeWithTag("超分辨率").performSemanticsAction(SemanticsActions.RequestFocus){it()}
   val left=ui.onNodeWithTag("列:画面增强").fetchSemanticsNode().boundsInRoot
   repeat(7){inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN);ui.waitForIdle();val focus=ui.onAllNodes(isFocused()).fetchSemanticsNodes();assertTrue(focus.isNotEmpty());focus.forEach{assertTrue(it.boundsInRoot.center.x<left.right)}}
-  ui.runOnIdle{s.page=3;s.periphTab=2}
+  ui.runOnIdle{s.openPage("peripherals");s.periphTab=2}
   ui.onNodeWithTag("选择按键 START").performSemanticsAction(SemanticsActions.RequestFocus){it()}
   val input=ui.onNodeWithTag("列:选择按键").fetchSemanticsNode().boundsInRoot
   repeat(7){inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN);ui.waitForIdle();ui.onAllNodes(isFocused()).fetchSemanticsNodes().forEach{assertTrue(it.boundsInRoot.center.x<input.right)}}
